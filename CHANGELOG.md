@@ -2,6 +2,11 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.11.29 · Exportar a Excel
+
+- `xlBuild()` genera un .xlsx con SheetJS: Resumen, Movimientos, Mensual, Cuentas, Fijos y previsión, Pareja. Solo los datos son valores; totales, diferencias, porcentajes y saldos previstos son fórmulas (SUMIFS/COUNTIFS sobre Movimientos). Valores en caché calculados en la app y verificados contra el recálculo de LibreOffice (`xl_test.js`).
+- Mes de la hoja Resumen editable (AAAAMM). Periodo exportable: 1, 3, 12 meses o todo.
+
 ## 2026.11.27 · Importación con encabezados en inglés
 
 - Importación: botón «Deshacer esta importación» (instantánea de `S.fin` en memoria, se descarta en el siguiente `save()`) y avisos (`warn[]`: sin novedades, hueco >45 días, solapa sin coincidir, saldo en tarjeta / sin saldo).

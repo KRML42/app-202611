@@ -251,8 +251,9 @@ function num(x){return String(Math.round(x*10)/10).replace('.',',');}
 /* ---------- Datos ---------- */
 var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
-var APP_VERSION='2026.11.27';
+var APP_VERSION='2026.11.29';
 var CHANGES=[
+  {v:'2026.11.29',items:['Exportar a Excel (Finanzas › Resumen): descarga un archivo con las hojas Resumen, Movimientos, Mensual, Cuentas, Fijos y previsión y Pareja. Los totales son fórmulas sobre la hoja Movimientos: cambia el mes en la hoja Resumen y se recalcula. Se genera en tu dispositivo.']},
   {v:'2026.11.27',items:['Importar: nuevo botón «Deshacer esta importación» (quita lo añadido y deja todo como estaba; disponible hasta que hagas otro cambio). Además avisa solo cuando algo es raro: archivo sin novedades, hueco de más de 45 días, o cuenta que parece equivocada.','Importar el Excel del banco: ahora entiende también los encabezados en inglés (Date, Value date, Description, Amount, Balance…). Si no reconoce un archivo, te muestra los encabezados que ve para poder ajustarlo.']},
   {v:'2026.11.22',items:['Tarjeta de crédito: añádela como cuenta de tipo «Tarjeta» con su límite, TIN y pago mensual. Importa su Excel como el de tus cuentas. El pago desde tu cuenta corriente se empareja solo y no cuenta como gasto: el gasto es cada compra.','En Finanzas › Cuentas ves la deuda, el crédito disponible, lo comprado y pagado este mes, los intereses y cuánto tardarías en liquidarla con tu pago mensual.','Cuadrar con el extracto: indicas el «Total deuda pendiente» y la fecha de corte; la diferencia con tus movimientos se guarda como intereses y comisiones.','Quehaceres: nuevo «Silenciar hasta» al editar uno. No aparece en Hoy ni cuenta como atrasado hasta esa fecha; si lo marcas como hecho, el silencio se quita.','Apuntar un gasto: ahora puedes marcar si es compartido (50 %, otro porcentaje o su parte en euros) al momento. Al importar el extracto, el reparto pasa al movimiento del banco.','Avisos: tarjeta al 80 % del límite o pasada, pago de la tarjeta en los próximos 7 días y extracto sin cuadrar desde hace más de un mes.']},
   {v:'2026.11.21',items:['Fijos (Finanzas › Fijos): la app detecta los cargos que se repiten (suscripciones, alquiler, recibos, tu nómina, traspasos al ahorro) y los propones para confirmar con un toque. También puedes crearlos a mano. Cada fijo se empareja solo con su movimiento del banco y mueve su fecha; si el importe cambia o no llega, te avisa.','Previsión (Finanzas › Previsión): saldo estimado a 30 días con tus fijos y tu gasto variable medio, con un gráfico y la lista de próximos movimientos. La nómina puede llegar en días distintos: se guarda con un margen y la previsión usa el peor caso para avisar.','«Libre hasta la nómina»: cuánto te queda hasta cobrar, apartando tu mínimo de seguridad. Lo ves en Hoy dentro de la tarjeta Dinero.','Mínimo de seguridad: lo defines en euros o en % de tu gasto mensual medio; al escribir uno, la app calcula el otro.','Avisos en Hoy: saldo previsto bajo tu mínimo, presupuesto al 80 % o pasado, cargos de los próximos 7 días, fijos que no llegan y cambios de precio. Cada aviso se puede posponer («Luego») o silenciar.','Nómina con margen «hasta el último día hábil del mes» (sábados y domingos no cuentan) y fijos cada 2 meses, para recibos de agua, luz o gas que no llegan todos los meses.']},
@@ -1407,6 +1408,7 @@ function viewFinResumen(unc){
   }
   out+=sharedSummary(ym,herM,recM);
   if(gas>0)out+='<section class="sect"><h2>Fijos, variables y no mensuales</h2><div class="strip"><span class="pill">Fijos '+money(byTipo.fijo)+'</span><span class="pill">Variables '+money(byTipo.variable)+'</span><span class="pill">No mensuales '+money(byTipo.nomensual)+'</span></div></section>';
+  out+='<button class="btn block" style="margin-top:12px" data-act="xl-export">Exportar a Excel</button>';
   return out;
 }
 function sharedSummary(ym,herM,recM){
@@ -1949,6 +1951,188 @@ function openCuadreSheet(a){
       }else ui.msg='Deuda inicial guardada: '+money(real)+'.';
       a.anchor={date:v.date,debt:r2(real)};
     }});
+}
+/* ===== Exportar a Excel (con fórmulas) ===== */
+function xlSerial(d){var p=d.split('-');return Math.round(Date.UTC(+p[0],+p[1]-1,+p[2])/864e5)+25569;}
+function xlEnc(c,r){var s='',n=c;do{s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)-1;}while(n>=0);return s+(r+1);}
+function xlMonths(){var m={};allTxns().forEach(function(t){m[t.dv.slice(0,7)]=1;});return Object.keys(m).sort();}
+function xlBuild(ym,count){
+  var F=S.fin,all=xlMonths(),from=count>0?ymAdd(ym,-(count-1)):(all[0]||ym),rows=[];
+  allTxns().forEach(function(t){
+    var m=t.dv.slice(0,7);if(m<from||m>ym)return;
+    var acc=accName(t.acc);
+    lineItems(t).forEach(function(l){
+      var clase=l.kind||'sin clasificar',c=catOf(l.cat);
+      rows.push({mes:+m.replace('-',''),f:t.dv,acc:acc,c:t.c||t.m||'',n:t.n||'',cat:l.cat||'',sub:l.sub||'',clase:clase,tipo:clase==='gasto'?subTipo(c,l.sub):'',imp:r2(l.a),her:clase==='gasto'?r2(l.her):0,my:r2(l.my!=null?l.my:l.a)});
+    });
+  });
+  rows.sort(function(a,b){return a.f<b.f?-1:a.f>b.f?1:0;});
+  var last=Math.max(2,rows.length+1);
+  function R(col){return 'Movimientos!$'+col+'$2:$'+col+'$'+last;}
+  function sum(field,crit){return r2(rows.reduce(function(s,x){for(var k in crit){if(x[k]!==crit[k])return s;}return s+x[field];},0));}
+  function cnt(crit){return rows.filter(function(x){for(var k in crit){if(x[k]!==crit[k])return false;}return true;}).length;}
+  var wb=XLSX.utils.book_new(),EUR='#,##0.00 "€";[Red]-#,##0.00 "€"',PCT='0.0%',DT='dd/mm/yyyy';
+  function sheet(name,cells,widths){
+    var ws={},mr=0,mc=0;
+    Object.keys(cells).forEach(function(k){var p=k.split(',');var c=+p[0],r=+p[1];ws[xlEnc(c,r)]=cells[k];if(c>mc)mc=c;if(r>mr)mr=r;});
+    ws['!ref']='A1:'+xlEnc(mc,mr);ws['!cols']=widths.map(function(w){return {wch:w};});
+    XLSX.utils.book_append_sheet(wb,ws,name);return ws;
+  }
+  function T(v){return {t:'s',v:String(v)};}
+  function N(v,z){var o={t:'n',v:v};if(z)o.z=z;return o;}
+  function Fm(f,v,z){var o={t:typeof v==='string'?'s':'n',f:f,v:v};if(z)o.z=z;else if(typeof v==='number')o.z=EUR;return o;}
+  /* Movimientos */
+  var mv={},hd=['Mes','Fecha','Cuenta','Concepto','Nota','Categoría','Subcategoría','Clase','Tipo de gasto','Importe','Su parte','Tu parte'];
+  hd.forEach(function(h,i){mv[i+',0']=T(h);});
+  rows.forEach(function(x,i){var r=i+1,e=r+1;
+    mv['0,'+r]=N(x.mes,'0');mv['1,'+r]=N(xlSerial(x.f),DT);mv['2,'+r]=T(x.acc);mv['3,'+r]=T(x.c);mv['4,'+r]=T(x.n);mv['5,'+r]=T(x.cat);mv['6,'+r]=T(x.sub);mv['7,'+r]=T(x.clase);mv['8,'+r]=T(x.tipo);
+    mv['9,'+r]=N(x.imp,EUR);mv['10,'+r]=N(x.her,EUR);mv['11,'+r]=Fm('J'+e+'+K'+e,r2(x.imp+x.her),EUR);
+    x.tu=r2(x.imp+x.her);
+  });
+  var mvWs;
+  /* Resumen */
+  var rs={},mk=+ym.replace('-','');
+  function crit(extra){return 'Movimientos!$A$2:$A$'+last+',$B$3'+(extra||'');}
+  rs['0,0']=T('Resumen de '+monthName(ym));rs['0,2']=T('Mes (AAAAMM) · cámbialo para ver otro mes');rs['1,2']=N(mk,'0');
+  function line(r,label,f,v,z){rs['0,'+r]=T(label);rs['1,'+r]=Fm(f,v,z||EUR);}
+  var cm={mes:mk};
+  var ing=sum('tu',{mes:mk,clase:'ingreso'}),gas=-sum('tu',{mes:mk,clase:'gasto'}),aho=-sum('tu',{mes:mk,clase:'ahorro'});
+  line(4,'Ingresos','SUMIFS('+R('L')+','+R('A')+',$B$3,'+R('H')+',"ingreso")',ing);
+  line(5,'Gastos (tu parte)','-SUMIFS('+R('L')+','+R('A')+',$B$3,'+R('H')+',"gasto")',gas);
+  line(6,'Ahorro (traspasos a ahorro)','-SUMIFS('+R('L')+','+R('A')+',$B$3,'+R('H')+',"ahorro")',aho);
+  line(7,'Sobra (ingresos − gastos − ahorro)','B5-B6-B7',r2(ing-gas-aho));
+  line(8,'% ahorrado sobre ingresos','IFERROR(B7/B5,0)',ing?aho/ing:0,PCT);
+  var her=sum('her',{mes:mk,clase:'gasto'}),apo=sum('tu',{mes:mk,clase:'pareja'});
+  line(9,'Su parte de gastos compartidos','SUMIFS('+R('K')+','+R('A')+',$B$3,'+R('H')+',"gasto")',her);
+  line(10,'Aportado por tu pareja','SUMIFS('+R('L')+','+R('A')+',$B$3,'+R('H')+',"pareja")',apo);
+  var scN=cnt({mes:mk,clase:'sin clasificar'}),scE=r2(rows.filter(function(x){return x.mes===mk&&x.clase==='sin clasificar';}).reduce(function(s,x){return s+Math.abs(x.imp);},0));
+  line(11,'Sin clasificar (nº de líneas)','COUNTIFS('+R('A')+',$B$3,'+R('H')+',"sin clasificar")',scN,'0');
+  line(12,'Sin clasificar (importe)','-SUMIFS('+R('J')+','+R('A')+',$B$3,'+R('H')+',"sin clasificar",'+R('J')+',"<0")+SUMIFS('+R('J')+','+R('A')+',$B$3,'+R('H')+',"sin clasificar",'+R('J')+',">0")',scE);
+  rs['0,14']=T('Fijos, variables y no mensuales');
+  [['fijo','Fijos'],['variable','Variables'],['nomensual','No mensuales']].forEach(function(p,i){
+    line(15+i,p[1],'-SUMIFS('+R('L')+','+R('A')+',$B$3,'+R('H')+',"gasto",'+R('I')+',"'+p[0]+'")',-sum('tu',{mes:mk,clase:'gasto',tipo:p[0]}));
+  });
+  var gc=F.cats.filter(function(c){return c.kind==='gasto';}),r0=20;
+  rs['0,'+(r0-1)]=T('Gastos por categoría');
+  ['Categoría','Gastado','Presupuesto','Diferencia','% del presupuesto','% del gasto'].forEach(function(h,i){rs[i+','+r0]=T(h);});
+  gc.forEach(function(c,i){
+    var r=r0+1+i,e=r+1,sp=-sum('tu',{mes:mk,clase:'gasto',cat:c.name}),b=F.budgets[c.name]>0?F.budgets[c.name]:null;
+    rs['0,'+r]=T(c.name);
+    rs['1,'+r]=Fm('-SUMIFS('+R('L')+','+R('A')+',$B$3,'+R('H')+',"gasto",'+R('F')+',A'+e+')',sp);
+    if(b!=null)rs['2,'+r]=N(b,EUR);
+    rs['3,'+r]=Fm('IF(C'+e+'="","",C'+e+'-B'+e+')',b!=null?r2(b-sp):'',EUR);
+    rs['4,'+r]=Fm('IF(N(C'+e+')>0,B'+e+'/C'+e+',"")',b!=null?sp/b:'',PCT);
+    rs['5,'+r]=Fm('IFERROR(B'+e+'/$B$6,0)',gas?sp/gas:0,PCT);
+  });
+  var tr=r0+1+gc.length,te=tr+1,a1=r0+2,a2=r0+gc.length+1,totSp=r2(gc.reduce(function(s,c){return s-sum('tu',{mes:mk,clase:'gasto',cat:c.name});},0)),totB=r2(gc.reduce(function(s,c){return s+(F.budgets[c.name]>0?F.budgets[c.name]:0);},0));
+  rs['0,'+tr]=T('Total');
+  rs['1,'+tr]=Fm('SUM(B'+a1+':B'+a2+')',totSp);rs['2,'+tr]=Fm('SUM(C'+a1+':C'+a2+')',totB);
+  rs['3,'+tr]=Fm('C'+te+'-B'+te,r2(totB-totSp),EUR);rs['4,'+tr]=Fm('IF(C'+te+'>0,B'+te+'/C'+te+',"")',totB>0?totSp/totB:'',PCT);
+  var r1=tr+3;
+  rs['0,'+(r1-1)]=T('Gastos por subcategoría');['Categoría','Subcategoría','Gastado'].forEach(function(h,i){rs[i+','+r1]=T(h);});
+  var pairs={};rows.forEach(function(x){if(x.mes===mk&&x.clase==='gasto')pairs[x.cat+'\u0001'+x.sub]=1;});
+  var pk=Object.keys(pairs).sort(),ri=r1;
+  pk.forEach(function(k){var p=k.split('\u0001'),r=++ri,e=r+1;
+    rs['0,'+r]=T(p[0]);rs['1,'+r]=T(p[1]);
+    rs['2,'+r]=Fm('-SUMIFS('+R('L')+','+R('A')+',$B$3,'+R('H')+',"gasto",'+R('F')+',A'+e+','+R('G')+',B'+e+')',-sum('tu',{mes:mk,clase:'gasto',cat:p[0],sub:p[1]}));
+  });
+  var r2s=ri+3;
+  rs['0,'+(r2s-1)]=T('Ingresos y aportaciones por categoría');['Categoría','Importe'].forEach(function(h,i){rs[i+','+r2s]=T(h);});
+  var ic=F.cats.filter(function(c){return c.kind==='ingreso'||c.kind==='pareja';}),rj=r2s;
+  ic.forEach(function(c){var v=sum('tu',{mes:mk,cat:c.name,clase:c.kind});if(!v&&!rows.some(function(x){return x.mes===mk&&x.cat===c.name;}))return;var r=++rj,e=r+1;
+    rs['0,'+r]=T(c.name+(c.kind==='pareja'?' (no es ingreso)':''));
+    rs['1,'+r]=Fm('SUMIFS('+R('L')+','+R('A')+',$B$3,'+R('F')+',"'+c.name.replace(/"/g,'""')+'")',v);});
+  sheet('Resumen',rs,[44,16,16,16,18,14]);
+  /* Movimientos (después, para que Resumen sea la primera hoja) */
+  sheet('Movimientos',mv,[8,11,18,40,24,18,18,13,13,13,13,13]);
+  /* Mensual */
+  var ms={},mon=[];rows.forEach(function(x){if(mon.indexOf(x.mes)<0)mon.push(x.mes);});mon.sort();
+  ['Mes','Ingresos','Gastos','Ahorro','Sobra','% ahorrado','Su parte compartida','Aportado pareja'].forEach(function(h,i){ms[i+',0']=T(h);});
+  var tot={i:0,g:0,a:0,h:0,p:0};
+  mon.forEach(function(m,i){var r=i+1,e=r+1,ii=sum('tu',{mes:m,clase:'ingreso'}),gg=-sum('tu',{mes:m,clase:'gasto'}),aa=-sum('tu',{mes:m,clase:'ahorro'}),hh=sum('her',{mes:m,clase:'gasto'}),pp=sum('tu',{mes:m,clase:'pareja'});
+    tot.i+=ii;tot.g+=gg;tot.a+=aa;tot.h+=hh;tot.p+=pp;
+    ms['0,'+r]=N(m,'0');
+    ms['1,'+r]=Fm('SUMIFS('+R('L')+','+R('A')+',$A'+e+','+R('H')+',"ingreso")',ii,EUR);
+    ms['2,'+r]=Fm('-SUMIFS('+R('L')+','+R('A')+',$A'+e+','+R('H')+',"gasto")',gg,EUR);
+    ms['3,'+r]=Fm('-SUMIFS('+R('L')+','+R('A')+',$A'+e+','+R('H')+',"ahorro")',aa,EUR);
+    ms['4,'+r]=Fm('B'+e+'-C'+e+'-D'+e,r2(ii-gg-aa),EUR);
+    ms['5,'+r]=Fm('IFERROR(D'+e+'/B'+e+',0)',ii?aa/ii:0,PCT);
+    ms['6,'+r]=Fm('SUMIFS('+R('K')+','+R('A')+',$A'+e+','+R('H')+',"gasto")',hh,EUR);
+    ms['7,'+r]=Fm('SUMIFS('+R('L')+','+R('A')+',$A'+e+','+R('H')+',"pareja")',pp,EUR);
+  });
+  if(mon.length){var tr2=mon.length+1,te2=tr2+1,b1=2,b2=mon.length+1,n=mon.length;
+    ms['0,'+tr2]=T('Total');ms['0,'+(tr2+1)]=T('Media mensual');
+    var cols=[['B',tot.i],['C',tot.g],['D',tot.a],['E',tot.i-tot.g-tot.a],['G',tot.h],['H',tot.p]];
+    cols.forEach(function(p){var ci=p[0].charCodeAt(0)-65;ms[ci+','+tr2]=Fm('SUM('+p[0]+b1+':'+p[0]+b2+')',r2(p[1]),EUR);ms[ci+','+(tr2+1)]=Fm('AVERAGE('+p[0]+b1+':'+p[0]+b2+')',r2(p[1]/n),EUR);});
+    ms['5,'+tr2]=Fm('IFERROR(D'+te2+'/B'+te2+',0)',tot.i?tot.a/tot.i:0,PCT);
+  }
+  sheet('Mensual',ms,[10,15,15,15,15,12,18,16]);
+  /* Cuentas */
+  var cs={};['Cuenta','Tipo','Saldo','A fecha'].forEach(function(h,i){cs[i+',0']=T(h);});
+  var tsal=0;
+  F.accounts.forEach(function(a,i){var r=i+1,b=accBalance(a);cs['0,'+r]=T(a.name);cs['1,'+r]=T(accTypeName(a.type));if(b){cs['2,'+r]=N(r2(b.b),EUR);cs['3,'+r]=N(xlSerial(b.date),DT);tsal+=b.b;}});
+  var ta=F.accounts.length+1;cs['0,'+ta]=T('Total');cs['2,'+ta]=Fm('SUM(C2:C'+(F.accounts.length+1)+')',r2(tsal),EUR);
+  var cd=cards().filter(function(a){return cardInfo(a).cd;});
+  if(cd.length){var c0=ta+3;cs['0,'+(c0-1)]=T('Tarjetas de crédito');
+    ['Tarjeta','Límite','Deuda','Disponible','% usado','TIN (%)','Pago mensual','Intereses estimados al mes'].forEach(function(h,i){cs[i+','+c0]=T(h);});
+    cd.forEach(function(a,i){var r=c0+1+i,e=r+1,ci=cardInfo(a);
+      cs['0,'+r]=T(a.name);cs['1,'+r]=N(a.limit||0,EUR);cs['2,'+r]=N(ci.cd.debt,EUR);
+      cs['3,'+r]=Fm('B'+e+'-C'+e,r2((a.limit||0)-ci.cd.debt),EUR);cs['4,'+r]=Fm('IFERROR(C'+e+'/B'+e+',0)',a.limit?ci.cd.debt/a.limit:0,PCT);
+      cs['5,'+r]=N(a.tin||0,'0.00');cs['6,'+r]=N(a.pay||0,EUR);cs['7,'+r]=Fm('MAX(0,C'+e+')*F'+e+'/1200',r2(Math.max(0,ci.cd.debt)*(a.tin||0)/1200),EUR);});}
+  sheet('Cuentas',cs,[26,20,16,12,12,10,14,24]);
+  /* Fijos y previsión */
+  var fj={};fj['0,0']=T('Gastos e ingresos fijos');
+  ['Nombre','Importe','Frecuencia','Veces al año','Equivalente mensual','Próxima fecha','Clase'].forEach(function(h,i){fj[i+',1']=T(h);});
+  var PY={sem:365/7,mes:12,bim:6,trim:4,ano:1},FN={sem:'semanal',mes:'mensual',bim:'cada 2 meses',trim:'trimestral',ano:'anual'};
+  var rec=F.recur.filter(function(r){return !r.stop;}),ft={ingreso:0,gasto:0,ahorro:0,tarjeta:0};
+  rec.forEach(function(r,i){var rr=i+2,e=rr+1,py=PY[r.freq]||12,cl=r.tr?(r.card?'tarjeta':'ahorro'):(r.a>0?'ingreso':'gasto');
+    fj['0,'+rr]=T(r.name);fj['1,'+rr]=N(r2(r.a),EUR);fj['2,'+rr]=T(FN[r.freq]||r.freq);
+    fj['3,'+rr]=Fm(r.freq==='sem'?'365/7':String(py),py,'0.00');fj['4,'+rr]=Fm('B'+e+'*D'+e+'/12',r2(r.a*py/12),EUR);
+    var nx=recNext(r);if(nx)fj['5,'+rr]=N(xlSerial(nx),DT);fj['6,'+rr]=T(cl);ft[cl]+=r.a*py/12;});
+  var f1=3,f2=rec.length+2,fe=f2+3;
+  if(rec.length){[['ingreso','Total ingresos fijos'],['gasto','Total gastos fijos'],['tarjeta','Pago de tarjeta'],['ahorro','Traspasos a ahorro']].forEach(function(p,i){var rr=f2+1+i;
+    fj['0,'+rr]=T(p[1]);fj['4,'+rr]=Fm('SUMIFS(E'+f1+':E'+f2+',G'+f1+':G'+f2+',"'+p[0]+'")',r2(ft[p[0]]),EUR);});}
+  var pv=forecast(30,false),pr=(rec.length?f2+6:3);
+  if(pv){fj['0,'+pr]=T('Previsión a 30 días (saldo de tus cuentas corrientes)');
+    ['Fecha','Concepto','Importe','Saldo previsto'].forEach(function(h,i){fj[i+','+(pr+1)]=T(h);});
+    fj['0,'+(pr+2)]=T('Saldo inicial');fj['3,'+(pr+2)]=N(r2(pv.start),EUR);
+    var bal=r2(pv.start),first=pr+3;
+    pv.ev.forEach(function(x,i){var r=pr+3+i,e=r+1;bal=r2(bal+x.a);
+      fj['0,'+r]=N(xlSerial(x.d),DT);fj['1,'+r]=T(x.name);fj['2,'+r]=N(r2(x.a),EUR);fj['3,'+r]=Fm('D'+(e-1)+'+C'+e,bal,EUR);});
+    var lastR=pr+3+pv.ev.length;
+    if(pv.ev.length){var mn=Math.min.apply(null,[r2(pv.start)].concat(pv.ev.map(function(x,i,a){return a.slice(0,i+1).reduce(function(s,y){return s+y.a;},r2(pv.start));}).map(r2)));
+      fj['1,'+lastR]=T('Saldo mínimo previsto');fj['3,'+lastR]=Fm('MIN(D'+(pr+3)+':D'+lastR+')',mn,EUR);}}
+  sheet('Fijos y previsión',fj,[34,34,16,13,20,14,12]);
+  /* Pareja */
+  var pa={},hh=sum('her',{clase:'gasto'}),pp=sum('tu',{clase:'pareja'});
+  pa['0,0']=T('Cuadre con tu pareja (periodo exportado: '+monthName(from)+' a '+monthName(ym)+')');
+  pa['0,2']=T('Su parte de los gastos compartidos');pa['1,2']=Fm('SUMIFS('+R('K')+','+R('H')+',"gasto")',hh,EUR);
+  pa['0,3']=T('Lo que ha aportado');pa['1,3']=Fm('SUMIFS('+R('L')+','+R('H')+',"pareja")',pp,EUR);
+  pa['0,4']=T('Diferencia (positivo = te debe)');pa['1,4']=Fm('B3-B4',r2(hh-pp),EUR);
+  pa['0,6']=T('Reglas de reparto');['Categoría','Subcategoría','Modo','Valor (su parte)','Desde'].forEach(function(h,i){pa[i+',7']=T(h);});
+  (F.shares||[]).forEach(function(s,i){var r=8+i;pa['0,'+r]=T(s.cat);pa['1,'+r]=T(s.sub||'(toda la categoría)');pa['2,'+r]=T(s.mode==='pct'?'porcentaje':s.mode==='amt'?'importe fijo':s.mode);pa['3,'+r]=N(+s.v||0,s.mode==='pct'?'General" %"':EUR);pa['4,'+r]=T(s.from?monthName(s.from):'siempre');});
+  sheet('Pareja',pa,[44,22,16,16,22]);
+  wb.Workbook={CalcPr:{fullCalcOnLoad:true}};
+  return {wb:wb,from:from,rows:rows.length};
+}
+function xlDownload(ym,count){
+  if(!window.XLSX)return 'No se pudo cargar el lector de Excel. Comprueba tu conexión y vuelve a intentarlo.';
+  var res;try{res=xlBuild(ym,count);}catch(e){return 'No se pudo generar el Excel ('+(e&&e.message||'error')+').';}
+  var out=XLSX.write(res.wb,{bookType:'xlsx',type:'array'}),blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='mi-dia-'+ym+'.xlsx';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);
+  ui.msg='Excel descargado: '+res.rows+' líneas, de '+monthName(res.from)+' a '+monthName(ym)+'.';
+  return null;
+}
+function openXlSheet(){
+  var ms=xlMonths().reverse();if(!ms.length){ui.msg='Aún no hay movimientos que exportar.';return;}
+  var cur=ui.fmonth&&ms.indexOf(ui.fmonth)>=0?ui.fmonth:ms[0];
+  openSheet({title:'Exportar a Excel',values:{ym:cur,n:'12'},
+    note:'Se genera en tu dispositivo, con fórmulas. En la hoja Resumen puedes cambiar el mes (AAAAMM) y todo se recalcula.',
+    fieldsFn:function(v){return [
+      {id:'ym',label:'Mes del resumen',type:'select',value:v.ym,options:ms.map(function(m){return {v:m,t:monthName(m)};})},
+      {id:'n',label:'Meses incluidos hasta ese mes',type:'select',value:v.n,options:[{v:'1',t:'Solo ese mes'},{v:'3',t:'Últimos 3 meses'},{v:'12',t:'Últimos 12 meses'},{v:'0',t:'Todo el histórico'}]},
+      {type:'info',id:'xi',text:'Hojas: Resumen, Movimientos, Mensual, Cuentas, Fijos y previsión y Pareja. Los totales son fórmulas sobre la hoja Movimientos.'}];},
+    onSave:function(v){return xlDownload(v.ym,+v.n);}});
 }
 function viewFinPres(){
   var F=S.fin,sp=spendByCat(ui.fmonth),out=monthBar();
@@ -3267,6 +3451,7 @@ function act(a,ds){
     case 'tx-edit':if(String(ds.id).indexOf('p:')===0){var pq=(S.fin.pend||[]).filter(function(x){return 'p:'+x.id===ds.id;})[0];if(pq)openQuickSheet(pq);return;}var tx=find(S.fin.txns,ds.id);if(tx){openTxSheet(tx);}return;
     case 'contact-edit':openContactSheet(ds.ph);return;
     case 'imp-undo':if(ui.undoImp){S.fin=JSON.parse(ui.undoImp);ui.undoImp=null;ui.importResults=null;save();ui.msg='Importación deshecha. Todo quedó como antes.';}break;
+    case 'xl-export':openXlSheet();return;
     case 'acc-new':openAccSheet(null);return;
     case 'acc-edit':openAccSheet(find(S.fin.accounts,ds.id));return;
     case 'cat-new':openCatSheet(null);return;

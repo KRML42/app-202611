@@ -2,8 +2,38 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.11.30.5 · Tarjeta: movimientos del día de corte
+
+- `cardAfter(a,t)`: un movimiento cuenta tras el ancla si `dv > anchor.date`, o `dv === anchor.date` y `!anchor.inc`. Lo usan `cardDebt`, `cardExpectedAt(a,date,incNew)` y el aviso de cuadre. Campo nuevo «Movimientos del mismo día del corte» en el cuadre (`anchor.inc`).
+
+## 2026.11.30.4 · Meal prep: cerrar tanda
+
+- `batch.closed`: `batchLeft` devuelve 0; acción `batch-close` («Dar por terminada») conserva los `logs`. «Borrar» sigue eliminando tanda y logs.
+
+## 2026.11.30.3 · Pendientes: prioritarias primero
+
+- Orden: prioritarias (`star`), luego con fecha ascendente, luego sin fecha.
+
+## 2026.11.30.2 · Revisar lo clasificado automáticamente
+
+- Resultado de importación: `impAutoIds(r)` = movimientos nuevos de esa carga que no son manuales y están clasificados o emparejados. Botón «Ver» (`imp-view`) abre Movimientos con `ui.fimp` (todos los meses, ordenado por categoría) y aviso «Quitar filtro».
+
+## 2026.11.30.1 · Filtro por importe
+
+- Movimientos: `ui.fkind`, `ui.fmin`, `ui.fmax` (sobre el importe absoluto, ±0,005); el buscador acepta un importe exacto; banner «Quitar filtro» y suma de lo mostrado.
+
+## 2026.11.30 · Sugerencia «¿Es este tu fijo?»
+
+- `recSuggest(r)`: movimiento de la cuenta corriente, mismo signo, posterior al último emparejado y desde 6 días antes de lo esperado, con importe casi igual (±1 % o ±25 % si varía) que no empareja con ningún fijo. Aviso con «Sí, es este» (añade `r.alt` con las palabras distintivas, `recAltKey`) y «No es» (`r.noSug`). Nunca empareja sin confirmación.
+- `recMatchTx` y `recCovered` consideran `alt`; editar el texto del fijo reinicia `alt`.
+
+## 2026.11.29.1 · Emparejado de fijos más tolerante
+
+- `recMatchTx`: se ignoran palabras de relleno (`STOPW`) y tokens de una letra; `norm()` ya quita tildes, mayúsculas y signos (el apóstrofe separa palabras).
+
 ## 2026.11.29 · Exportar a Excel
 
+- `recMatchTx`: el texto del banco ignora palabras de relleno (`STOPW`) al emparejar; si todas lo son, se usan todas.
 - `xlBuild()` genera un .xlsx con SheetJS: Resumen, Movimientos, Mensual, Cuentas, Fijos y previsión, Pareja. Solo los datos son valores; totales, diferencias, porcentajes y saldos previstos son fórmulas (SUMIFS/COUNTIFS sobre Movimientos). Valores en caché calculados en la app y verificados contra el recálculo de LibreOffice (`xl_test.js`).
 - Mes de la hoja Resumen editable (AAAAMM). Periodo exportable: 1, 3, 12 meses o todo.
 

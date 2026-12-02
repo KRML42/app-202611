@@ -2,6 +2,10 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.02 · Importar: archivos en otro idioma
+
+- `importRows`: si `prevN>=10`, hay solape de fechas y ninguna fila coincide por clave exacta/saldo/`mkey`, segunda pasada por `dv|importe` (`lenient`) con aviso. `hadBal` evita el falso aviso «tarjeta con saldo»; `gap` solo se evalúa si hay saldos previos.
+
 ## 2026.11.30.5 · Tarjeta: movimientos del día de corte
 
 - `cardAfter(a,t)`: un movimiento cuenta tras el ancla si `dv > anchor.date`, o `dv === anchor.date` y `!anchor.inc`. Lo usan `cardDebt`, `cardExpectedAt(a,date,incNew)` y el aviso de cuadre. Campo nuevo «Movimientos del mismo día del corte» en el cuadre (`anchor.inc`).

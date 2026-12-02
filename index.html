@@ -251,8 +251,13 @@ function num(x){return String(Math.round(x*10)/10).replace('.',',');}
 /* ---------- Datos ---------- */
 var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
-var APP_VERSION='2026.12.02';
+var APP_VERSION='2026.12.02.5';
 var CHANGES=[
+  {v:'2026.12.02.5',items:['Importar tarjeta: el archivo nuevo del banco solo trae la fecha de cargo, mientras que el primero traía la fecha de la compra (p. ej. 27/11 y 30/11). Ahora, si la mayoría de las filas no coincide exactamente, se emparejan por importe con hasta 7 días de margen, aunque algunas filas sí coincidan al detalle, y no se duplican.']},
+  {v:'2026.12.02.4',items:['Importar: si el archivo del banco cambió de formato (otro idioma, otras fechas), además de emparejar por fecha e importe exactos, empareja por el mismo importe con hasta 7 días de diferencia en la fecha. Así un extracto que ya tenías no se vuelve a añadir aunque la fecha valor haya cambiado.']},
+  {v:'2026.12.02.3',items:['Importar CSV: los archivos .csv (por ejemplo, el que obtienes con Google Sheets › Guardar como › CSV) ahora se leen tal cual, sin que el lector confunda día y mes ni los decimales. Antes un 02/12 podía leerse como 12 de febrero y -5,50 como -550.']},
+  {v:'2026.12.02.2',items:['Importar: si el archivo que subes tiene casi todos sus movimientos ya guardados en otra de tus cuentas, la app te avisa de que probablemente es el archivo de esa cuenta y no de la elegida, para que puedas deshacer y subir el correcto.']},
+  {v:'2026.12.02.1',items:['Fijos: la sugerencia «¿Es este tu fijo?» ya no propone un movimiento que está clasificado en una categoría distinta a la del fijo (por ejemplo, un café que una regla ya puso en Cafés y bares no se sugiere como Prime Video).']},
   {v:'2026.12.02',items:['Importar: si el archivo del banco trae los textos en otro idioma (por ejemplo, el del móvil en inglés y el anterior en español), ya no duplica los movimientos: se emparejan por fecha e importe y te avisa. También se quitan dos avisos falsos: el de «tarjeta con saldo» cuando tus importaciones anteriores ya lo traían, y el de «falta un tramo» cuando no había saldos previos para comparar.']},
   {v:'2026.11.30.5',items:['Tarjeta: los movimientos con la misma fecha que el corte del extracto ahora se suman a la deuda (antes se ignoraban). Al cuadrar puedes elegir si esos movimientos ya estaban en la deuda del extracto o pertenecen al periodo siguiente. Si tu tarjeta tenía un descuadre por esto, se corrige solo.']},
   {v:'2026.11.30.4',items:['Meal prep: nuevo botón «Dar por terminada» en la tanda actual. Si sobran raciones que no vas a marcar (las comiste en casa, por ejemplo), cierras la tanda y se conservan las comidas que ya marcaste y el ahorro. «Borrar» sigue eliminando la tanda con todo lo marcado, y ahora lo avisa.']},
@@ -920,7 +925,7 @@ function findHeader(rows){
 function readSheet(buf){
   if(!window.XLSX)return {error:'No se pudo cargar el lector de Excel. Comprueba tu conexión y vuelve a intentarlo.'};
   try{
-    var wb=XLSX.read(buf,{type:'array'}),seen='';
+    var wb=XLSX.read(buf,{type:'array',raw:true}),seen='';
     for(var i=0;i<wb.SheetNames.length;i++){
       var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[i]],{header:1,raw:true,defval:''});
       if(findHeader(rows)>=0)return {rows:rows};
@@ -986,19 +991,46 @@ function importRows(rows,accId){
   // Si ninguna fila coincide pero las fechas se solapan, los textos del banco probablemente cambiaron
   // (p. ej. el archivo del móvil viene en inglés y el anterior en español): se empareja por fecha valor + importe.
   var lenient=0,fromX=list.reduce(function(m,x){return x.dv<m?x.dv:m;},list[0].dv);
-  if(prevN>=10&&fromX<=prevMax&&!matches.some(Boolean)){
+  var inRange=list.filter(function(x){return x.dv<=prevMax;}).length,strictN=matches.filter(Boolean).length;
+  if(prevN>=10&&fromX<=prevMax&&inRange>=5&&strictN<inRange*0.5){
     var upool={};F.txns.forEach(function(t){if(t.acc!==accId)return;var q=t.dv+'|'+t.a.toFixed(2);(upool[q]=upool[q]||[]).push(t);});
-    matches=list.map(function(x){
+    matches=list.map(function(x,ix){
+      if(matches[ix])return matches[ix];
       var arr=upool[x.dv+'|'+x.a.toFixed(2)]||[];
       var ex=arr.filter(function(t){return !used.has(t)&&t.df===x.df;})[0]||arr.filter(function(t){return !used.has(t);})[0]||null;
       if(ex){used.add(ex);lenient++;}
       return ex;
+    });
+    // Segunda pasada: mismo importe y fecha a ≤7 días (la fecha valor puede cambiar entre un archivo y otro).
+    var cand=F.txns.filter(function(t){return t.acc===accId&&!used.has(t);});
+    matches=matches.map(function(ex,ix){
+      if(ex)return ex;
+      var x=list[ix],best=null,bd=99;
+      if(x.df>addDays(prevMax,7))return null;
+      cand.forEach(function(t){
+        if(used.has(t)||Math.abs(t.a-x.a)>0.005)return;
+        var d=Math.min(Math.abs(diff(t.dv,x.dv)),Math.abs(diff(t.df,x.df)),Math.abs(diff(t.dv,x.df)),Math.abs(diff(t.df,x.dv)));
+        if(d<=7&&d<bd){bd=d;best=t;}
+      });
+      if(best){used.add(best);lenient++;}
+      return best;
     });
   }
   var oldest=list[list.length-1],expected=oldest.b!=null?oldest.b-oldest.a:null,gap=false;
   if(expected!=null){
     var prior=F.txns.filter(function(t){return t.acc===accId&&t.df<=oldest.df&&!used.has(t);});
     if(prior.length&&prior.some(function(t){return t.b!=null;})&&!prior.some(function(t){return t.b!=null&&Math.abs(t.b-expected)<0.005;}))gap=true;
+  }
+  // ¿Es el archivo de otra cuenta? Si ninguna fila coincide aquí pero casi todas ya están en otra cuenta, avisa.
+  var xacc=null;
+  if(list.length>=5&&!matches.some(Boolean)){
+    F.accounts.forEach(function(a2){
+      if(a2.id===accId)return;
+      var pl={},hit=0;
+      F.txns.forEach(function(t){if(t.acc!==a2.id)return;var q=t.dv+'|'+t.a.toFixed(2);pl[q]=(pl[q]||0)+1;});
+      list.forEach(function(x){var q=x.dv+'|'+x.a.toFixed(2);if(pl[q]>0){pl[q]--;hit++;}});
+      if(hit/list.length>=0.8&&(!xacc||hit>xacc.hit))xacc={name:a2.name,hit:hit};
+    });
   }
   var added=0,dups=0,filled=0,upd=0,fresh=[];
   list.forEach(function(x,ix){
@@ -1019,7 +1051,8 @@ function importRows(rows,accId){
   if(added===0)warn.push('Este archivo no trajo nada nuevo: todos los movimientos ya estaban.');
   if(prevN>=10&&added===list.length&&from0<=prevMax)warn.push('Ninguno de los movimientos coincide con los que ya tienes en esta cuenta, aunque las fechas se solapan. ¿Es la cuenta correcta?');
   if(prevN>0&&prevMax&&diff(from0,prevMax)>45)warn.push('Hay un hueco de '+diff(from0,prevMax)+' días entre tu último movimiento ('+fmtShort(prevMax)+') y este archivo. Puede faltar un tramo.');
-  if(lenient)warn.push('Los textos del banco no coincidían con los que ya tenías (¿el archivo estaba en otro idioma?). '+lenient+' movimientos se emparejaron por fecha e importe y no se duplicaron.');
+  if(xacc)warn.unshift('Ojo: '+xacc.hit+' de los '+list.length+' movimientos de este archivo ya están en «'+xacc.name+'». Parece el archivo de esa cuenta, no de esta. Pulsa «Deshacer esta importación» y sube el archivo correcto.');
+  if(lenient)warn.push('Los textos del banco no coincidían con los que ya tenías (¿el archivo estaba en otro idioma?). '+lenient+' movimientos se emparejaron por importe y fecha (con unos días de margen) y no se duplicaron.');
   if(acc0&&prevN>=10&&acc0.type==='tarjeta'&&hasBal&&!hadBal)warn.push('Este archivo trae saldo, pero la cuenta elegida es una tarjeta de crédito. ¿Es la cuenta correcta?');
   if(acc0&&prevN>=10&&acc0.type!=='tarjeta'&&!hasBal&&F.txns.some(function(t){return t.acc===accId&&t.b!=null;}))warn.push('Este archivo no trae saldo y las demás importaciones de esta cuenta sí. ¿Es la cuenta correcta?');
   return {warn:warn,upd:upd,fresh:fresh,phones:list.filter(function(x){return x.p;}).length,obs:col.obs!=null,added:added,dups:dups,filled:filled,links:links,breaks:breaks,gap:gap,unc:unc,from:list.reduce(function(m,x){return x.dv<m?x.dv:m;},list[0].dv),to:list.reduce(function(m,x){return x.dv>m?x.dv:m;},list[0].dv),total:list.length};
@@ -1510,6 +1543,7 @@ function recSuggest(r){
     if(t.dv<addDays(e,-6)||t.dv>T||(L&&t.dv<=L.dv))return;
     if(Math.abs(Math.abs(t.a)-Math.abs(r.a))>tol)return;
     if((r.noSug||[]).indexOf(t.id)>=0)return;
+    if(t.cat&&r.cat&&(t.cat!==r.cat||(r.sub&&t.sub!==r.sub)))return;
     if(S.fin.recur.some(function(x){return recMatchTx(x,t);}))return;
     var d=Math.abs(diff(t.dv,e));if(d<bd){bd=d;best=t;}
   });

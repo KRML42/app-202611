@@ -2,6 +2,26 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.02.5 · Tarjeta: fecha de cargo vs fecha de compra
+
+- `importRows`: las pasadas tolerantes (`dv|importe` y ≤7 días) se activan si `strictN < 50 %` de las filas dentro del rango ya guardado (antes: ninguna coincidencia). Conservan las coincidencias exactas; descartan filas posteriores a `prevMax+7`.
+
+## 2026.12.02.4 · Emparejado con margen de fechas
+
+- `importRows`: tras la pasada `dv|importe` (solo si ninguna fila coincide), segunda pasada: mismo importe y fecha a ≤5 días (cualquier combinación de `dv`/`df`), la más cercana primero; cada movimiento guardado se usa una sola vez.
+
+## 2026.12.02.3 · Importar CSV sin interpretar
+
+- `readSheet`: `XLSX.read(buf,{type:'array',raw:true})`. Sin `raw`, un CSV con `02/12/2026` se leía como fecha US (12 feb) y `-5,50` como -550. Con `raw` las celdas llegan como texto y `parseDate`/`parseNum` las interpretan (dd/mm/aaaa, coma decimal).
+
+## 2026.12.02.2 · Aviso de archivo de otra cuenta
+
+- `importRows`: si ninguna fila coincide en la cuenta elegida y ≥80 % coincide (fecha valor + importe) con otra cuenta (`xacc`), aviso al principio con el nombre de esa cuenta.
+
+## 2026.12.02.1 · Sugerencia de fijo respeta la categoría
+
+- `recSuggest`: descarta movimientos con `cat` (y `sub` si el fijo la tiene) distinta a la del fijo.
+
 ## 2026.12.02 · Importar: archivos en otro idioma
 
 - `importRows`: si `prevN>=10`, hay solape de fechas y ninguna fila coincide por clave exacta/saldo/`mkey`, segunda pasada por `dv|importe` (`lenient`) con aviso. `hadBal` evita el falso aviso «tarjeta con saldo»; `gap` solo se evalúa si hay saldos previos.

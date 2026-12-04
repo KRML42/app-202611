@@ -2,6 +2,16 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.03 · Hábitos: mes filtrado por hábito
+
+- `ui.mhab`: filtro en la vista Mes (chips «Todos» + un chip por hábito). `hMark` pinta por tipo: hacer = círculo lleno / vacío neutro (sin rojo); reducir = verde fuerte a cero, verde claro con número dentro del límite, rojo pasado; dejar = verde limpio, rojo recaída.
+- `hMonthStats`/`hMonthBox`: resumen del mes (días, media semanal y semanas con la meta cumplida, rachas, total, comparación con el mes anterior) solo desde el inicio del hábito.
+- Botón «Ver mes» (`h-month`) en cada hábito.
+
+## 2026.12.02.6 · Reglas con números en el texto del banco
+
+- `suggestKey` descarta tokens numéricos, pero `ruleMatches` exigía texto contiguo: la regla creada nunca coincidía y `q-apply` no hacía nada. Nuevo `gapMatch`/`numTok`: se permiten huecos formados solo por tokens numéricos. `q-apply` y la edición de movimiento («todos los parecidos») clasifican el movimiento directamente y avisan si la regla no coincide.
+
 ## 2026.12.02.5 · Tarjeta: fecha de cargo vs fecha de compra
 
 - `importRows`: las pasadas tolerantes (`dv|importe` y ≤7 días) se activan si `strictN < 50 %` de las filas dentro del rango ya guardado (antes: ninguna coincidencia). Conservan las coincidencias exactas; descartan filas posteriores a `prevMax+7`.

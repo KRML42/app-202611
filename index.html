@@ -182,6 +182,15 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .mk i.bad{background:var(--bad)}
 .mk i.acc{background:var(--accent)}
 .legend{margin:10px 0 0}
+.mk i.hm{display:flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;color:#fff;line-height:1}
+.mk i.hm.done{background:var(--accent);color:var(--accent-ink)}
+.mk i.hm.rest{background:transparent;border:1.5px solid var(--line)}
+.mk i.hm.zero{background:var(--good)}
+.mk i.hm.within{background:var(--good);opacity:.55}
+.mk i.hm.bad{background:var(--bad)}
+.hstat{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.hstat b{font-weight:700}
+.hstat .sub{display:block;color:var(--muted);font-size:.9rem;margin-top:2px}
 .md{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;background:var(--line)}
 .md.ok{background:var(--good)}
 .md.bad{background:var(--bad)}
@@ -251,8 +260,10 @@ function num(x){return String(Math.round(x*10)/10).replace('.',',');}
 /* ---------- Datos ---------- */
 var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
-var APP_VERSION='2026.12.02.5';
+var APP_VERSION='2026.12.03';
 var CHANGES=[
+  {v:'2026.12.03',items:['Hábitos: la vista Mes de Hoy ahora se puede filtrar por hábito. Al elegir uno ves solo sus días (círculo lleno si lo hiciste, vacío si no, sin reproche; verde si reduces o dejas), con un resumen del mes: días hechos, semanas con la meta cumplida, rachas y comparación con el mes anterior. Cada hábito tiene un botón «Ver mes» que abre directamente su mes.']},
+  {v:'2026.12.02.6',items:['Reglas: crear una regla desde «Clasificar» (o al clasificar un movimiento «con todos los parecidos») ya no falla en silencio cuando el texto del banco lleva números en medio (por ejemplo «BAR L ESCAL 4219 BARCELONA»). La regla ahora acepta esos números intermedios, y si aun así no coincidiera, el movimiento se clasifica igualmente y te avisa.']},
   {v:'2026.12.02.5',items:['Importar tarjeta: el archivo nuevo del banco solo trae la fecha de cargo, mientras que el primero traía la fecha de la compra (p. ej. 27/11 y 30/11). Ahora, si la mayoría de las filas no coincide exactamente, se emparejan por importe con hasta 7 días de margen, aunque algunas filas sí coincidan al detalle, y no se duplican.']},
   {v:'2026.12.02.4',items:['Importar: si el archivo del banco cambió de formato (otro idioma, otras fechas), además de emparejar por fecha e importe exactos, empareja por el mismo importe con hasta 7 días de diferencia en la fecha. Así un extracto que ya tenías no se vuelve a añadir aunque la fecha valor haya cambiado.']},
   {v:'2026.12.02.3',items:['Importar CSV: los archivos .csv (por ejemplo, el que obtienes con Google Sheets › Guardar como › CSV) ahora se leen tal cual, sin que el lector confunda día y mes ni los decimales. Antes un 02/12 podía leerse como 12 de febrero y -5,50 como -550.']},
@@ -546,7 +557,7 @@ var news=null;
 if(S.__pair){delete S.__pair;try{pairTransfers();}catch(e){}}
 function save(){if(!ui.impBusy)ui.undoImp=null;S.appv=APP_VERSION;try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false;}catch(e){saveFailed=true;}}
 
-var ui={tab:'hoy',view:'dia',date:todayStr(),ftab:'resumen',fmonth:'',fexp:{},fq:'',facc:'',impAcc:'',importResults:null,taskTab:'tareas',listId:null,sheet:null,sheetDel:false,confirm:'',bk:'',focus:'',qsort:'monto',fday:'',fhl:'',msg:'',fcat:null,hist:null,goal:'',goalMenu:false,shopTab:'listas',recipe:'',mealSub:'',fall:false,sel:null,review:false};
+var ui={tab:'hoy',view:'dia',mhab:'',date:todayStr(),ftab:'resumen',fmonth:'',fexp:{},fq:'',facc:'',impAcc:'',importResults:null,taskTab:'tareas',listId:null,sheet:null,sheetDel:false,confirm:'',bk:'',focus:'',qsort:'monto',fday:'',fhl:'',msg:'',fcat:null,hist:null,goal:'',goalMenu:false,shopTab:'listas',recipe:'',mealSub:'',fall:false,sel:null,review:false};
 
 /* ---------- Hábitos: lógica ---------- */
 function logv(id,date){return (S.log[date]&&S.log[date][id])||0;}
@@ -835,8 +846,22 @@ function ruleSort(a,b){
   var aa=a.ref!=null?1:0,ab=b.ref!=null?1:0;if(aa!==ab)return ab-aa;
   return b.text.length-a.text.length;
 }
+function numTok(w){return /^\d+$/.test(w)||(w.match(/\d+/g)||[]).length>=2;}
+/* Las claves sugeridas se saltan los números sueltos del texto del banco; al comparar se permiten esos mismos huecos. */
+function gapMatch(tt,rt){
+  var a=tt.split(' '),b=rt.split(' ');
+  if(b.length<2)return false;
+  for(var s=0;s<a.length;s++){
+    if(a[s]!==b[0])continue;
+    var i=s,j=0;
+    while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;}else if(j>0&&numTok(a[i]))i++;else break;}
+    if(j===b.length)return true;
+  }
+  return false;
+}
 function ruleMatches(r,t){
-  if((' '+norm(t.c+' '+t.m+' '+(t.p||''))+' ').indexOf(' '+r.text+' ')<0)return false;
+  var tt=norm(t.c+' '+t.m+' '+(t.p||''));
+  if((' '+tt+' ').indexOf(' '+r.text+' ')<0&&!gapMatch(tt,r.text))return false;
   if(r.ref!=null){var x=Math.abs(t.a);if(Math.abs(x-r.ref)>Math.max(0.5,r.ref*0.25))return false;}
   return true;
 }
@@ -2453,7 +2478,7 @@ function openTxSheet(t){
       if(v.share!=null){var sh=selToSh(v.share,v.sv);if(sh===undefined)return 'Escribe su parte (un número mayor que 0).';if(sh)t.sh=sh;else delete t.sh;}
       if(!v.cat){t.man=false;classifyAll();return;}
       var p=splitCat(v.cat);
-      if(v.scope==='todos'){t.man=false;addRule(suggestKey(t),p[0],p[1],null);}
+      if(v.scope==='todos'){t.man=false;addRule(suggestKey(t),p[0],p[1],null);if(!t.cat){t.man=true;t.cat=p[0];t.sub=p[1];}}
       else{t.man=true;t.cat=p[0];t.sub=p[1];}
     }});
 }
@@ -2677,7 +2702,7 @@ function habitCard(h){
     meta='<span>Mejor racha: '+q.best+' '+(q.best===1?'día':'días')+'</span><span>Recaídas: '+q.count+'</span>';
   }
   return '<article class="habit"><div class="hd"><div><h3>'+esc(h.name)+'</h3><span class="tag">'+tag+'</span></div>'+
-    '<button class="btn small" data-act="h-edit" data-id="'+h.id+'">Editar</button></div>'+
+    '<span style="display:flex;gap:6px"><button class="btn small" data-act="h-month" data-id="'+h.id+'">Ver mes</button><button class="btn small" data-act="h-edit" data-id="'+h.id+'">Editar</button></span></div>'+
     body+dotsHtml(h)+'<div class="meta">'+meta+'</div>'+
     (h.type==='quit'?'<p class="note">Una recaída no borra lo avanzado: tu mejor racha queda guardada.</p>':'')+'</article>';
 }
@@ -2880,16 +2905,67 @@ function viewSemana(){
   out+='</ul><p class="note legend">Cada círculo es un hábito: verde si está al día, rojo si te pasaste del límite o hubo recaída, vacío si no se hizo. Toca un día para verlo o corregirlo.</p>';
   return out;
 }
+function hMark(h,day){
+  var st=habitStatus(h,day);if(st==='na')return '';
+  var v=logv(h.id,day);
+  if(h.type==='do')return '<i class="hm '+(v?'done':'rest')+'"></i>';
+  if(h.type==='reduce'){var over=overOn(h,day);return '<i class="hm '+(over?'bad':(v>0?'within':'zero'))+'">'+(v>0?v:'')+'</i>';}
+  return '<i class="hm '+(v>0?'bad':'zero')+'"></i>';
+}
+function hMonthStats(h,first){
+  var T=todayStr(),last=ymd(new Date(parse(first).getFullYear(),parse(first).getMonth()+1,0)),end=diff(last,T)>0?T:last,st=habitStart(h);
+  var from=diff(first,st)<0?st:first;
+  if(diff(end,from)<0)return null;
+  var days=diff(end,from)+1,r={days:days,done:0,zero:0,within:0,over:0,total:0,weeks:0,wdone:0,best:0};
+  var run=0;
+  for(var i=0;i<days;i++){
+    var d=addDays(from,i),v=logv(h.id,d);r.total+=v;
+    if(h.type==='do'){if(v>0){r.done++;run++;if(run>r.best)r.best=run;}else run=0;}
+    else if(h.type==='reduce'){if(overOn(h,d)){r.over++;run=0;}else{if(v===0)r.zero++;else r.within++;run++;if(run>r.best)r.best=run;}}
+    else{if(v>0){r.over++;run=0;}else{r.zero++;run++;if(run>r.best)r.best=run;}}
+  }
+  if(h.type==='do'){
+    for(var w=monday0(from);diff(w,end)<=0;w=addDays(w,7)){
+      var sun=addDays(w,6);if(diff(sun,end)>0||diff(w,from)<0)continue;
+      var c=0;for(var k=0;k<7;k++)if(logv(h.id,addDays(w,k))>0)c++;
+      r.weeks++;if(c>=h.target)r.wdone++;
+    }
+  }
+  return r;
+}
+function hMonthBox(h,first){
+  var cur=hMonthStats(h,first),pf=addMonths(first,-1).slice(0,7)+'-01',pre=hMonthStats(h,pf);
+  if(!cur)return '<div class="hstat"><span class="sub">Este mes aún no hay días para contar en «'+esc(h.name)+'».</span></div>';
+  var l1,l2='',cmp='';
+  var pl=function(n,a,b){return n+' '+(n===1?a:b);};
+  if(h.type==='do'){
+    l1='<b>'+pl(cur.done,'día','días')+'</b> de '+cur.days+(cur.days>=7?' · '+num(cur.done/cur.days*7)+' por semana de media':'');
+    if(cur.weeks)l2='Semanas completas con la meta ('+h.target+'): '+cur.wdone+' de '+cur.weeks+'. Mejor racha del mes: '+pl(cur.best,'día','días')+'.';
+    if(pre)cmp='Mes anterior: '+pl(pre.done,'día','días')+'.';
+  }else if(h.type==='reduce'){
+    l1='<b>'+pl(cur.zero,'día','días')+' a cero</b> · '+pl(cur.within,'día','días')+' dentro del límite · '+pl(cur.over,'día','días')+' pasado'+(cur.over===1?'':'s');
+    l2='Total del mes: '+cur.total+'. Mejor racha dentro del límite: '+pl(cur.best,'día','días')+'.';
+    if(pre)cmp='Mes anterior: '+pre.total+' en total, '+pl(pre.zero,'día','días')+' a cero.';
+  }else{
+    l1='<b>'+pl(cur.zero,'día limpio','días limpios')+'</b> de '+cur.days+' · '+pl(cur.over,'recaída','recaídas');
+    l2='Mejor racha del mes: '+pl(cur.best,'día','días')+'.';
+    if(pre)cmp='Mes anterior: '+pl(pre.zero,'día limpio','días limpios')+', '+pl(pre.over,'recaída','recaídas')+'.';
+  }
+  return '<div class="hstat"><div>'+l1+'</div>'+(l2?'<span class="sub">'+l2+'</span>':'')+(cmp?'<span class="sub">'+cmp+'</span>':'')+'</div>';
+}
 function viewMes(){
   var T=todayStr(),d=parse(ui.date),first=ymd(new Date(d.getFullYear(),d.getMonth(),1)),gs=monday(first);
-  var out='<div class="month">'+['L','M','X','J','V','S','D'].map(function(l){return '<span class="mh">'+l+'</span>';}).join('');
+  var hf=ui.mhab?S.habits.filter(function(x){return x.id===ui.mhab;})[0]:null;if(ui.mhab&&!hf)ui.mhab='';
+  var out=S.habits.length?'<div class="chips" role="group" aria-label="Hábito del mes"><button class="chip" data-act="mhab" data-id="" aria-pressed="'+(!hf)+'">Todos</button>'+S.habits.map(function(x){return '<button class="chip" data-act="mhab" data-id="'+x.id+'" aria-pressed="'+(hf&&hf.id===x.id?'true':'false')+'">'+esc(x.name)+'</button>';}).join('')+'</div>':'';
+  if(hf)out+=hMonthBox(hf,first);
+  out+='<div class="month">'+['L','M','X','J','V','S','D'].map(function(l){return '<span class="mh">'+l+'</span>';}).join('');
   var off=(parse(first).getDay()+6)%7,dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),total=Math.ceil((off+dim)/7)*7;
   for(var i=0;i<total;i++){
     var day=addDays(gs,i),inMonth=day.slice(0,7)===first.slice(0,7);
     var act=dayTasks(day).length+dayChoresDone(day).length+(diff(day,T)>0?dayChoresDue(day).length:0)>0;
-    out+='<button class="cell'+(inMonth?'':' out')+(day===T?' today':'')+(day===ui.date?' sel':'')+'" data-act="goto-day" data-date="'+day+'" aria-label="'+fmtDate(day)+'"><span>'+parse(day).getDate()+'</span><span class="mk"><i class="'+daySummary(day)+'"></i><i class="'+(act?'acc':'')+'"></i></span></button>';
+    out+='<button class="cell'+(inMonth?'':' out')+(day===T?' today':'')+(day===ui.date?' sel':'')+'" data-act="goto-day" data-date="'+day+'" aria-label="'+fmtDate(day)+'"><span>'+parse(day).getDate()+'</span><span class="mk">'+(hf?hMark(hf,day):'<i class="'+daySummary(day)+'"></i><i class="'+(act?'acc':'')+'"></i>')+'</span></button>';
   }
-  out+='</div><p class="note legend">Punto izquierdo: hábitos (verde todos al día, ámbar parcial, rojo exceso o recaída). Punto derecho: hay tareas o quehaceres ese día. Toca un día para abrirlo.</p>';
+  out+='</div><p class="note legend">'+(hf?(hf.type==='do'?'Círculo lleno: lo hiciste. Círculo vacío: día sin hacer (el descanso también cuenta).':hf.type==='reduce'?'Verde fuerte: día a cero. Verde claro con número: dentro del límite. Rojo: te pasaste.':'Verde: día limpio. Rojo: recaída.')+' Toca un día para abrirlo.':'Punto izquierdo: hábitos (verde todos al día, ámbar parcial, rojo exceso o recaída). Punto derecho: hay tareas o quehaceres ese día. Toca un día para abrirlo.')+'</p>';
   return out;
 }
 
@@ -3435,6 +3511,8 @@ function act(a,ds){
       break;
     case 'date-today':ui.date=T;break;
     case 'goto-day':ui.tab='hoy';ui.view='dia';ui.date=ds.date;break;
+    case 'mhab':ui.mhab=ds.id||'';break;
+    case 'h-month':ui.tab='hoy';ui.view='mes';ui.mhab=ds.id;ui.date=T;ui.review=false;break;
     case 'hd-do':case 'hd-plus':case 'hd-minus':case 'hd-slip':habitDayAct(a,ds.id,ds.date);break;
     case 'chore-day':
       var cd=find(S.chores,ds.id);
@@ -3682,7 +3760,10 @@ document.addEventListener('submit',function(e){
         var ids={};[].forEach.call(f.querySelectorAll('[name=sel]:checked'),function(x){ids[x.value]=1;});
         var qp2=splitCat(qv),nsel=0;S.fin.txns.forEach(function(t){if(ids[t.id]){t.man=true;t.cat=qp2[0];t.sub=qp2[1];nsel++;}});
         ui.msg=nsel?nsel+(nsel===1?' movimiento clasificado':' movimientos clasificados')+' sin crear regla.':'No había ningún movimiento marcado.';save();render();
-      }else if(qt.trim()&&qv){var qp=splitCat(qv);addRule(qt,qp[0],qp[1],qs?Math.round(median(g.items.map(function(t){return Math.abs(t.a);}))*100)/100:null);render();}
+      }else if(qt.trim()&&qv){var qp=splitCat(qv);addRule(qt,qp[0],qp[1],qs?Math.round(median(g.items.map(function(t){return Math.abs(t.a);}))*100)/100:null);
+        var left=g.items.filter(function(t){return !t.cat;});
+        if(left.length){left.forEach(function(t){t.man=true;t.cat=qp[0];t.sub=qp[1];});save();ui.msg='La regla «'+qt.trim()+'» no coincide con el texto exacto del banco, así que clasifiqué '+(left.length===1?'este movimiento':'estos '+left.length+' movimientos')+' directamente. Para que la regla funcione, acórtala a las palabras que se repiten.';}
+        render();}
     }
   }else if(kind==='prio-add'){
     var pi=document.getElementById('new-prio');if(pi&&pi.value.trim()){S.tasks.push({id:uid(),title:pi.value.trim(),due:'',area:'',done:false,star:true});save();ui.focus='#new-prio';render();}

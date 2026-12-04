@@ -44,7 +44,7 @@ Hoy (día/semana/mes), tareas, metas de ahorro con sobres, meal prep, quehaceres
 | 7d | Uso diario: posponer quehaceres, compartido en el apunte rápido, filtro por importe, ver lo clasificado automáticamente, sugerir fijos, pendientes con prioridad primero, cerrar tandas de meal prep | Hecho (hasta 2026.12.02.5) |
 | 7e | Reglas con números en el texto del banco (no fallan en silencio) | Hecho (2026.12.02.6, sin subir) |
 | 7f | Hábitos: mes filtrado por hábito, con resumen, rachas y comparación con el mes anterior; botón «Ver mes» en cada hábito | Hecho (2026.12.03, sin subir) |
-| 8a | Planificador, fase 1 (diseñado, siguiente a construir): periodo especial con avisos a elegir, anclas de la semana, «lo mejor de hoy» y repaso del periodo (ver diseño abajo) | Diseñado, pendiente |
+| 8a | Planificador, fase 1: periodo especial con avisos a elegir, anclas de la semana, «lo mejor de hoy» y repaso de la semana y del periodo (ver diseño abajo) | Hecho (2026.12.04, sin subir) |
 | 8b | Planificador, fase 2: reparto de quehaceres, hábitos y «quiero hacer» por días y franjas, con la carga de cada día, y propuesta automática que se acepta o se ajusta | Idea (después de 8a y 6b) |
 | 9 | Según necesidad: IndexedDB cuando el espacio lo pida, copias cifradas con contraseña | Pendiente |
 

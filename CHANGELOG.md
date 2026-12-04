@@ -2,6 +2,16 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.04 · Planificador, fase 1
+
+- Datos nuevos (entran en las copias; `normalize` los crea vacíos): `S.periods` (id, name, type, from, to, off{tasks,habits,chores,meal,review,backup,money}), `S.anchors` (id, t, week, day, done, doneAt), `S.best` (fecha → frase).
+- Periodo especial: `periodOn`, `pOff(date,clave)`, `pausedDays`. Hoja en Más › Periodos especiales; el tipo (casa / fuera / personalizado) solo rellena los interruptores. No se permiten periodos solapados. Banner en Hoy («día X de N») y botón de repaso.
+- Efectos: tareas vencidas ocultas en Hoy (la de hoy sigue), hábitos en pausa (`hPaused`: no rompen racha, estado `rest`, no cuentan en el mes de hábitos), quehaceres en pausa (`choreInfo` devuelve `paused` y los días de pausa no suman atraso), meal prep, banner del resumen semanal, aviso de copia y tarjeta de dinero. Fijos y dinero siguen encendidos por defecto.
+- Anclas: sin límite, con día opcional; en Hoy y en Semana; las de semanas anteriores sin hacer se pueden traer o descartar.
+- Lo mejor de hoy: frase opcional por día (Hoy y días pasados). Repaso de la semana (en Semana) y del periodo (`viewPeriodReview`).
+- Botón de la frase: «Anotar» (para no chocar con «Guardar» de las hojas).
+- Prueba: `period_test.js`. `h6.js` exporta más funciones.
+
 ## 2026.12.03.1 · Reglas: reaplicar una vez al actualizar
 
 - Migración única (`fin.rr2` → `__rr`): al cargar, `classifyAll()` vuelve a aplicar las reglas. Recoge movimientos sin clasificar cuya regla antigua no los reconocía (números intermedios en el texto del banco, arreglado en 2026.12.02.6) y que solo se reclasificaban al importar o crear reglas.

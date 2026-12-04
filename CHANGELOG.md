@@ -2,6 +2,12 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.03.1 · Reglas: reaplicar una vez al actualizar
+
+- Migración única (`fin.rr2` → `__rr`): al cargar, `classifyAll()` vuelve a aplicar las reglas. Recoge movimientos sin clasificar cuya regla antigua no los reconocía (números intermedios en el texto del banco, arreglado en 2026.12.02.6) y que solo se reclasificaban al importar o crear reglas.
+- No toca lo clasificado a mano (`man`). No se ejecuta en el modo demo.
+- Prueba: `rr_test.js`.
+
 ## 2026.12.03 · Hábitos: mes filtrado por hábito
 
 - `ui.mhab`: filtro en la vista Mes (chips «Todos» + un chip por hábito). `hMark` pinta por tipo: hacer = círculo lleno / vacío neutro (sin rojo); reducir = verde fuerte a cero, verde claro con número dentro del límite, rojo pasado; dejar = verde limpio, rojo recaída.

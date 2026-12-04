@@ -44,6 +44,8 @@ Hoy (día/semana/mes), tareas, metas de ahorro con sobres, meal prep, quehaceres
 | 7d | Uso diario: posponer quehaceres, compartido en el apunte rápido, filtro por importe, ver lo clasificado automáticamente, sugerir fijos, pendientes con prioridad primero, cerrar tandas de meal prep | Hecho (hasta 2026.12.02.5) |
 | 7e | Reglas con números en el texto del banco (no fallan en silencio) | Hecho (2026.12.02.6, sin subir) |
 | 7f | Hábitos: mes filtrado por hábito, con resumen, rachas y comparación con el mes anterior; botón «Ver mes» en cada hábito | Hecho (2026.12.03, sin subir) |
+| 8a | Planificador, fase 1 (diseñado, siguiente a construir): periodo especial con avisos a elegir, anclas de la semana, «lo mejor de hoy» y repaso del periodo (ver diseño abajo) | Diseñado, pendiente |
+| 8b | Planificador, fase 2: reparto de quehaceres, hábitos y «quiero hacer» por días y franjas, con la carga de cada día, y propuesta automática que se acepta o se ajusta | Idea (después de 8a y 6b) |
 | 9 | Según necesidad: IndexedDB cuando el espacio lo pida, copias cifradas con contraseña | Pendiente |
 
 ## Dependencias entre módulos
@@ -58,6 +60,48 @@ Para el interruptor de módulos (6b). Ocultar solo afecta a lo que se ve; los da
 - **Metas:** dentro de Finanzas; se ocultan con ella.
 - **Resumen semanal y franja de Hoy:** mezclan módulos; cada bloque debe comprobar que su módulo está activo.
 - **Demo y copias:** el demo respeta los módulos elegidos; las copias incluyen siempre todos los datos.
+
+## Diseño del planificador (8a)
+
+Objetivo: descansar sin culpa y aun así terminar con la sensación de haber vivido esas semanas. No es un calendario: las citas con hora siguen en el calendario del móvil. Todo dentro de Mi Día, sin app aparte.
+
+**Periodo especial (vacaciones, días libres)**
+- Se crea con nombre, fecha de inicio y fin, y un tipo que solo rellena valores por defecto: *Días libres en casa*, *Fuera de la ciudad*, *Personalizado*.
+- El usuario elige qué se apaga y qué sigue. Interruptores por periodo:
+  - Avisos de tareas vencidas.
+  - Hábitos: pausar (los días no cuentan como fallo ni rompen la racha) o seguir en modo suave.
+  - Quehaceres: pausar (no se acumulan) o seguir.
+  - Meal prep y listas de compra.
+  - Resumen del lunes.
+  - Recordatorio de copia de seguridad.
+  - **Avisos de fijos y de dinero: encendidos por defecto** (el usuario puede apagarlos, pero no se apagan solos).
+- Valores por defecto: en casa → quehaceres y meal prep siguen, tareas vencidas y rachas en pausa. Fuera → casi todo en pausa, fijos y dinero encendidos.
+- Los días pausados se ven como «descanso» en la vista del mes de hábitos (ya existe el estilo).
+- Banner discreto en Hoy: «Periodo especial · día 3 de 21». Se puede acabar antes o alargar.
+- Nunca borra ni modifica datos: solo cambia qué se avisa y qué cuenta como fallo.
+
+**Anclas**
+- «Lo que quiero que pase esta semana». Sin límite; la app sugiere 2 o 3 (como las prioridades) pero admite las que hagan falta.
+- Cada ancla: texto, día opcional (si no lo tiene, queda «en la semana»), hecha/no hecha.
+- Se ven en la vista Semana y las del día salen en Hoy. Las no hechas pasan a la semana siguiente o se descartan al cerrar la semana.
+- Sin tope de una por día: la carga por día es tema de la fase 8b.
+
+**Lo mejor de hoy**
+- Una frase opcional por día, en Hoy. Sin recordatorios insistentes.
+- Disponible siempre; en un periodo especial se muestra más a la vista.
+- Repaso: al cerrar una semana y al terminar un periodo, lista de las frases, anclas hechas y días libres.
+
+**Datos (todo local, entra en las copias)**
+- `S.periods`: id, nombre, tipo, desde, hasta, interruptores.
+- `S.anchors`: id, texto, semana, día (opcional), hecha.
+- `S.best`: fecha → frase.
+- Los datos existentes no cambian; sin periodos ni anclas la app se comporta igual que hoy.
+
+**Pruebas**
+- Con periodo activo y sin él: avisos, rachas y quehaceres según los interruptores.
+- Fijos y avisos de dinero siguen saliendo.
+- Copia y restauración con los datos nuevos.
+- Demo con datos ficticios.
 
 ## Fuera de alcance
 

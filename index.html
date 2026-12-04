@@ -260,8 +260,9 @@ function num(x){return String(Math.round(x*10)/10).replace('.',',');}
 /* ---------- Datos ---------- */
 var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
-var APP_VERSION='2026.12.03';
+var APP_VERSION='2026.12.03.1';
 var CHANGES=[
+  {v:'2026.12.03.1',items:['Reglas: al actualizar, la app vuelve a aplicar tus reglas una vez a los movimientos que seguían sin clasificar. Así se clasifican los que tenían una regla que antes no los reconocía por llevar números en el texto del banco. Lo que clasificaste a mano no cambia.']},
   {v:'2026.12.03',items:['Hábitos: la vista Mes de Hoy ahora se puede filtrar por hábito. Al elegir uno ves solo sus días (círculo lleno si lo hiciste, vacío si no, sin reproche; verde si reduces o dejas), con un resumen del mes: días hechos, semanas con la meta cumplida, rachas y comparación con el mes anterior. Cada hábito tiene un botón «Ver mes» que abre directamente su mes.']},
   {v:'2026.12.02.6',items:['Reglas: crear una regla desde «Clasificar» (o al clasificar un movimiento «con todos los parecidos») ya no falla en silencio cuando el texto del banco lleva números en medio (por ejemplo «BAR L ESCAL 4219 BARCELONA»). La regla ahora acepta esos números intermedios, y si aun así no coincidiera, el movimiento se clasifica igualmente y te avisa.']},
   {v:'2026.12.02.5',items:['Importar tarjeta: el archivo nuevo del banco solo trae la fecha de cargo, mientras que el primero traía la fecha de la compra (p. ej. 27/11 y 30/11). Ahora, si la mayoría de las filas no coincide exactamente, se emparejan por importe con hasta 7 días de margen, aunque algunas filas sí coincidan al detalle, y no se duplican.']},
@@ -535,6 +536,7 @@ function normalize(o){
   if(!o.fin.cats.some(function(c){return c.kind==='pareja';}))o.fin.cats.push({name:'Pareja',kind:'pareja',subs:[{n:'Aportación',t:'variable'}]});
   o.fin.cats.forEach(function(c){if(c.kind==='ahorro'&&c.name==='Ahorro e inversión'&&!c.subs.some(function(x){return x.n==='Traspaso';}))c.subs.push({n:'Traspaso',t:'variable'});});
   if(!o.fin.paired){o.fin.paired=true;o.__pair=true;}
+  if(!o.fin.rr2){o.fin.rr2=true;o.__rr=true;}
   o.lists.forEach(function(l){
     var nf={};
     Object.keys(l.freq||{}).forEach(function(k){var p=k.lastIndexOf('|');var t=p>=0?k.slice(0,p):k;nf[t]=(nf[t]||0)+l.freq[k];});
@@ -555,6 +557,7 @@ var news=null;
   if(!prev){if(hadStored)news=CHANGES.slice(0,1);else{S.seenV=APP_VERSION;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}return;}
   if(prev<APP_VERSION){var n=CHANGES.filter(function(c){return c.v>prev;});if(n.length)news=n;}})();
 if(S.__pair){delete S.__pair;try{pairTransfers();}catch(e){}}
+if(S.__rr){delete S.__rr;if(!DEMO){try{classifyAll();save();}catch(e){}}}
 function save(){if(!ui.impBusy)ui.undoImp=null;S.appv=APP_VERSION;try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false;}catch(e){saveFailed=true;}}
 
 var ui={tab:'hoy',view:'dia',mhab:'',date:todayStr(),ftab:'resumen',fmonth:'',fexp:{},fq:'',facc:'',impAcc:'',importResults:null,taskTab:'tareas',listId:null,sheet:null,sheetDel:false,confirm:'',bk:'',focus:'',qsort:'monto',fday:'',fhl:'',msg:'',fcat:null,hist:null,goal:'',goalMenu:false,shopTab:'listas',recipe:'',mealSub:'',fall:false,sel:null,review:false};

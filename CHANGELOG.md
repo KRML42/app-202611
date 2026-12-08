@@ -2,6 +2,13 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.09 · Historial de lo hecho
+
+- Tareas › «Ver todo lo hecho»: tareas y quehaceres (como «Casa») en un registro por mes y semana, con buscador y filtros (todo, prioritarias, Casa, áreas).
+- Semana: resumen de lo hecho, con tareas por área.
+- Mes: chip «Tareas» con el número de tareas hechas por día y el total del mes.
+- Solo cuenta el día en que se hizo; no se marca el retraso.
+
 ## 2026.12.08 · «Volver» fijo y tecla Esc
 
 - Clase `.backbar` (`position:sticky;top:0`) en los botones de volver de Conciliar, Duplicados, Metas (y archivadas), Historial de categoría, Receta, Ingredientes, Resumen de la semana y Repaso del periodo: ya no se pierden al desplazarse (se veía sobre todo en PC).

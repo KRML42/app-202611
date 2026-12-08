@@ -261,8 +261,9 @@ function num(x){return String(Math.round(x*10)/10).replace('.',',');}
 /* ---------- Datos ---------- */
 var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
-var APP_VERSION='2026.12.08';
+var APP_VERSION='2026.12.09';
 var CHANGES=[
+  {v:'2026.12.09',items:['Nuevo «Ver todo lo hecho» en Tareas: tareas y quehaceres (como «Casa») en un solo registro, agrupado por mes y semana, con buscador y filtro por área o prioridad. Cuenta el día en que se hizo cada cosa.','En Semana, un resumen de lo hecho con las tareas por área. En Mes, el chip «Tareas» muestra cuántas hiciste cada día y el total del mes.']},
   {v:'2026.12.08',items:['El botón «Volver» ahora se queda fijo arriba mientras te desplazas por las pantallas de detalle (metas, recetas, historial, resumen, conciliar…), así no hace falta subir ni usar el botón atrás del navegador. En Movimientos, al ver un día, una categoría o «todos los meses» aparece también «Volver».','En el ordenador, la tecla Esc cierra la hoja abierta o, si no hay ninguna, vuelve de la pantalla de detalle.']},
   {v:'2026.12.05',items:['Apuntar un gasto: nuevo botón «Dividir en varias líneas». Pones el importe, lo pulsas y repartes el gasto por categorías al momento, sin esperar al banco. Al unirse con el movimiento del extracto, este recibe las líneas (si el importe del banco difiere un poco, se reparten en proporción y cuadra). Cuentan en tus presupuestos desde el primer momento.']},
   {v:'2026.12.04.1',items:['Mes por hábito: en los hábitos de «hacer» ahora aparece primero «Esta semana: 2 de 4 · faltan 2», contando los días de la semana aunque sean del mes anterior. La línea del mes se aclara («1 día este mes, 4 días contados»).']},
@@ -566,7 +567,7 @@ if(S.__pair){delete S.__pair;try{pairTransfers();}catch(e){}}
 if(S.__rr){delete S.__rr;if(!DEMO){try{classifyAll();save();}catch(e){}}}
 function save(){if(!ui.impBusy)ui.undoImp=null;S.appv=APP_VERSION;try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false;}catch(e){saveFailed=true;}}
 
-var ui={tab:'hoy',view:'dia',mhab:'',date:todayStr(),ftab:'resumen',fmonth:'',fexp:{},fq:'',facc:'',impAcc:'',importResults:null,taskTab:'tareas',listId:null,sheet:null,sheetDel:false,confirm:'',bk:'',focus:'',qsort:'monto',fday:'',fhl:'',msg:'',fcat:null,hist:null,goal:'',goalMenu:false,shopTab:'listas',recipe:'',mealSub:'',fall:false,sel:null,review:false,prev:''};
+var ui={tab:'hoy',view:'dia',mhab:'',date:todayStr(),ftab:'resumen',fmonth:'',fexp:{},fq:'',facc:'',impAcc:'',importResults:null,taskTab:'tareas',listId:null,sheet:null,sheetDel:false,confirm:'',bk:'',focus:'',qsort:'monto',fday:'',fhl:'',msg:'',fcat:null,hist:null,goal:'',goalMenu:false,shopTab:'listas',recipe:'',mealSub:'',fall:false,sel:null,review:false,prev:'',dhist:null,dq:''};
 
 /* ---------- Periodo especial, anclas y «lo mejor de hoy» ---------- */
 var POFF=[['tasks','Avisos de tareas vencidas'],['habits','Hábitos (sin fallos ni rachas rotas)'],['chores','Quehaceres (no se acumulan)'],['meal','Avisos de meal prep'],['review','Resumen semanal'],['backup','Recordatorio de copia de seguridad'],['money','Avisos de fijos y de dinero']];
@@ -2997,6 +2998,68 @@ function viewDiaOtro(date){
     '<form class="addform" data-form="task-add-day" data-date="'+date+'"><div class="addopts"><input id="new-task-day" placeholder="Añadir tarea para este día" required autocomplete="off"><button class="btn primary" type="submit">Añadir</button></div></form></section>';
   return out;
 }
+/* ===== Historial de lo hecho ===== */
+function doneItems(){
+  var o=[];
+  S.tasks.forEach(function(t){if(t.done)o.push({k:'t',id:t.id,title:t.title,area:t.area||'',date:t.doneAt||'',star:!!t.star});});
+  S.chores.forEach(function(c){(c.hist||[]).forEach(function(d){o.push({k:'c',id:c.id,title:c.title,area:'Casa',sub:c.area||'',date:d});});});
+  return o;
+}
+function plu(n,a,b){return n+' '+(n===1?a:b);}
+function cntTxt(items){
+  var t=items.filter(function(i){return i.k==='t';}).length,c=items.length-t,r=[];
+  if(t)r.push(plu(t,'tarea','tareas'));if(c)r.push(plu(c,'quehacer','quehaceres'));
+  return r.join(' · ');
+}
+function doneRange(a,b){return doneItems().filter(function(i){return i.date&&i.date>=a&&i.date<=b;});}
+function areaTxt(items){
+  var m={};items.filter(function(i){return i.k==='t';}).forEach(function(i){var a=i.area||'Sin área';m[a]=(m[a]||0)+1;});
+  var ks=Object.keys(m).sort(function(x,y){return m[y]-m[x]||(x<y?-1:1);});
+  return ks.map(function(k){return esc(k)+' '+m[k];}).join(' · ');
+}
+function doneSummaryHtml(items,title){
+  var tk=items.filter(function(i){return i.k==='t';}),st=tk.filter(function(i){return i.star;}).length,ch=items.length-tk.length;
+  if(!items.length)return '';
+  var l1=tk.length?'<b>'+plu(tk.length,'tarea hecha','tareas hechas')+'</b>'+(st?' ('+plu(st,'prioritaria','prioritarias')+')':''):'<b>Sin tareas hechas</b>';
+  return '<section class="sect"><h2>'+title+'</h2><div class="hstat"><div>'+l1+(ch?' · '+plu(ch,'quehacer hecho','quehaceres hechos'):'')+'</div>'+(tk.length?'<span class="sub">'+areaTxt(items)+'</span>':'')+'</div></section>';
+}
+function viewDoneHist(){
+  var h=ui.dhist,q=norm(ui.dq||''),all=doneItems(),areas={};
+  all.forEach(function(i){if(i.k==='t'&&i.area)areas[i.area]=1;});
+  var hasCh=all.some(function(i){return i.k==='c';});
+  var list=all.filter(function(i){
+    if(h.f==='*'&&!i.star)return false;
+    if(h.f&&h.f!=='*'&&i.area!==h.f)return false;
+    if(q&&norm(i.title+' '+i.area+' '+(i.sub||'')).indexOf(q)<0)return false;
+    return true;
+  }).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(a.title<b.title?-1:1);});
+  var out='<div class="backbar"><button class="btn small" data-act="nav-back">‹ Tareas</button></div><h2 style="margin:8px 0 2px">Lo que has hecho</h2><p class="note" style="margin:0">Tareas y quehaceres en un solo registro. Cuenta el día en que se hizo cada cosa.</p>';
+  out+='<div class="addform"><input id="dq" type="search" placeholder="Buscar en lo hecho" value="'+esc(ui.dq||'')+'" autocomplete="off"></div>';
+  var chip=function(v,l){return '<button class="chip" data-act="dh-f" data-id="'+esc(v)+'" aria-pressed="'+(h.f===v)+'">'+l+'</button>';};
+  out+='<div class="chips" role="group" aria-label="Filtro">'+chip('','Todo')+chip('*','★ Prioritarias')+(hasCh?chip('Casa','Casa'):'')+Object.keys(areas).filter(function(a){return a!=='Casa';}).sort().map(function(a){return chip(a,esc(a));}).join('')+'</div>';
+  if(!list.length)return out+'<p class="empty">'+(all.length?'Nada coincide con ese filtro.':'Aún no hay nada hecho. Cuando marques tareas o quehaceres aparecerán aquí.')+'</p>';
+  var dated=list.filter(function(i){return i.date;}),undated=list.filter(function(i){return !i.date;});
+  var months=[];dated.forEach(function(i){var m=i.date.slice(0,7);if(months.indexOf(m)<0)months.push(m);});
+  var shown=months.slice(0,h.n||3);
+  var row=function(i){
+    var star=i.star?'<span aria-label="Prioridad" style="color:var(--warn)">★</span> ':'';
+    if(i.k==='t')return '<li class="row"><button class="rowmain" data-act="task-edit" data-id="'+i.id+'"><span class="t">'+star+esc(i.title)+'</span><span class="sub">'+(i.date?cap(DSHORT[parse(i.date).getDay()])+' '+fmtShort(i.date):'Sin fecha')+(i.area?' · '+esc(i.area):'')+'</span></button></li>';
+    return '<li class="row"><span class="rowmain"><span class="t">'+esc(i.title)+'</span><span class="sub">'+cap(DSHORT[parse(i.date).getDay()])+' '+fmtShort(i.date)+' · Casa'+(i.sub?' · '+esc(i.sub):'')+'</span></span></li>';
+  };
+  shown.forEach(function(m){
+    var mi=dated.filter(function(i){return i.date.slice(0,7)===m;});
+    out+='<section class="sect"><h2>'+cap(monthName(m))+'</h2><p class="note" style="margin:0 0 4px">'+cntTxt(mi)+'</p>';
+    var weeks=[];mi.forEach(function(i){var w=monday(i.date);if(weeks.indexOf(w)<0)weeks.push(w);});
+    weeks.forEach(function(w){
+      var wi=mi.filter(function(i){return monday(i.date)===w;});
+      out+='<p class="note" style="margin:10px 0 2px"><b>Semana del '+fmtShort(w)+' al '+fmtShort(addDays(w,6))+'</b> · '+cntTxt(wi)+'</p><ul class="rows">'+wi.map(row).join('')+'</ul>';
+    });
+    out+='</section>';
+  });
+  if(months.length>shown.length)out+='<button class="btn block" data-act="dh-more">Ver meses anteriores ('+(months.length-shown.length)+')</button>';
+  else if(undated.length)out+='<section class="sect"><h2>Sin fecha</h2><ul class="rows">'+undated.map(row).join('')+'</ul></section>';
+  return out;
+}
 function viewSemana(){
   var T=todayStr(),m=monday(ui.date),out='<button class="btn block" data-act="review-open" style="margin-top:10px">Resumen de los últimos 7 días</button><ul class="rows" style="margin-top:10px">';
   for(var i=0;i<7;i++){
@@ -3009,6 +3072,7 @@ function viewSemana(){
     out+='<li class="row"><button class="rowmain" data-act="goto-day" data-date="'+day+'"><span class="t">'+cap(DSHORT[d.getDay()])+' '+d.getDate()+(day===T?' · hoy':'')+'</span><span class="sub">'+(dots||'Sin hábitos')+'</span></button>'+pills+'</li>';
   }
   out+='</ul>';
+  out+=doneSummaryHtml(doneRange(m,addDays(m,6)),'Lo hecho esta semana');
   var wa=weekAnchors(m);
   out+='<section class="sect"><h2>Anclas de la semana</h2>'+(wa.length?'<ul class="rows">'+wa.map(function(a){return anchorRow(a,T);}).join('')+'</ul>':'<p class="empty">Lo que quieres que pase esta semana. Pon las que necesites, con día o sin él.</p>')+anchorForm(m,true)+'</section>';
   var wb=[0,1,2,3,4,5,6].map(function(i){return addDays(m,i);}).filter(function(d){return S.best&&S.best[d];});
@@ -3072,23 +3136,30 @@ function hMonthBox(h,first){
   if(cur.paused)cmp+=(cmp?' ':'')+cur.paused+(cur.paused===1?' día de periodo especial no cuenta.':' días de periodo especial no cuentan.');
   return '<div class="hstat">'+(l0?'<div>'+l0+'</div><span class="sub">'+l1+'</span>':'<div>'+l1+'</div>')+(l2?'<span class="sub">'+l2+'</span>':'')+(cmp?'<span class="sub">'+cmp+'</span>':'')+'</div>';
 }
+function tCount(day){var n=S.tasks.filter(function(t){return t.done&&t.doneAt===day;}).length;return n?'<i class="hm done">'+n+'</i>':'';}
 function viewMes(){
   var T=todayStr(),d=parse(ui.date),first=ymd(new Date(d.getFullYear(),d.getMonth(),1)),gs=monday(first);
-  var hf=ui.mhab?S.habits.filter(function(x){return x.id===ui.mhab;})[0]:null;if(ui.mhab&&!hf)ui.mhab='';
-  var out=S.habits.length?'<div class="chips" role="group" aria-label="Hábito del mes"><button class="chip" data-act="mhab" data-id="" aria-pressed="'+(!hf)+'">Todos</button>'+S.habits.map(function(x){return '<button class="chip" data-act="mhab" data-id="'+x.id+'" aria-pressed="'+(hf&&hf.id===x.id?'true':'false')+'">'+esc(x.name)+'</button>';}).join('')+'</div>':'';
+  var tf=ui.mhab==='__t',hf=ui.mhab&&!tf?S.habits.filter(function(x){return x.id===ui.mhab;})[0]:null;if(ui.mhab&&!tf&&!hf)ui.mhab='';
+  var out='<div class="chips" role="group" aria-label="Qué ver en el mes"><button class="chip" data-act="mhab" data-id="" aria-pressed="'+(!hf&&!tf)+'">Todos</button>'+S.habits.map(function(x){return '<button class="chip" data-act="mhab" data-id="'+x.id+'" aria-pressed="'+(hf&&hf.id===x.id?'true':'false')+'">'+esc(x.name)+'</button>';}).join('')+'<button class="chip" data-act="mhab" data-id="__t" aria-pressed="'+tf+'">Tareas</button></div>';
   if(hf)out+=hMonthBox(hf,first);
+  var mlast=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));
+  if(tf){var mi=doneRange(first,mlast),pm=addMonths(first,-1).slice(0,7)+'-01',pi=doneRange(pm,ymd(new Date(parse(pm).getFullYear(),parse(pm).getMonth()+1,0))).filter(function(i){return i.k==='t';});
+    out+=doneSummaryHtml(mi,'Lo hecho en '+monthName(first.slice(0,7)).split(' de ')[0])||'<p class="empty">Este mes aún no hay tareas hechas.</p>';
+    if(mi.length&&pi.length)out+='<p class="note" style="margin-top:0">Mes anterior: '+plu(pi.length,'tarea','tareas')+'.</p>';}
   out+='<div class="month">'+['L','M','X','J','V','S','D'].map(function(l){return '<span class="mh">'+l+'</span>';}).join('');
   var off=(parse(first).getDay()+6)%7,dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),total=Math.ceil((off+dim)/7)*7;
   for(var i=0;i<total;i++){
     var day=addDays(gs,i),inMonth=day.slice(0,7)===first.slice(0,7);
     var act=dayTasks(day).length+dayChoresDone(day).length+(diff(day,T)>0?dayChoresDue(day).length:0)>0;
-    out+='<button class="cell'+(inMonth?'':' out')+(day===T?' today':'')+(day===ui.date?' sel':'')+'" data-act="goto-day" data-date="'+day+'" aria-label="'+fmtDate(day)+'"><span>'+parse(day).getDate()+'</span><span class="mk">'+(hf?hMark(hf,day):'<i class="'+daySummary(day)+'"></i><i class="'+(act?'acc':'')+'"></i>')+'</span></button>';
+    out+='<button class="cell'+(inMonth?'':' out')+(day===T?' today':'')+(day===ui.date?' sel':'')+'" data-act="goto-day" data-date="'+day+'" aria-label="'+fmtDate(day)+'"><span>'+parse(day).getDate()+'</span><span class="mk">'+(hf?hMark(hf,day):tf?tCount(day):'<i class="'+daySummary(day)+'"></i><i class="'+(act?'acc':'')+'"></i>')+'</span></button>';
   }
-  out+='</div><p class="note legend">'+(hf?(hf.type==='do'?'Círculo lleno: lo hiciste. Círculo vacío: día sin hacer (el descanso también cuenta).':hf.type==='reduce'?'Verde fuerte: día a cero. Verde claro con número: dentro del límite. Rojo: te pasaste.':'Verde: día limpio. Rojo: recaída.')+' Toca un día para abrirlo.':'Punto izquierdo: hábitos (verde todos al día, ámbar parcial, rojo exceso o recaída). Punto derecho: hay tareas o quehaceres ese día. Toca un día para abrirlo.')+'</p>';
+  out+='</div><p class="note legend">'+(tf?'El número es cuántas tareas hiciste ese día. Toca un día para abrirlo.':hf?(hf.type==='do'?'Círculo lleno: lo hiciste. Círculo vacío: día sin hacer (el descanso también cuenta).':hf.type==='reduce'?'Verde fuerte: día a cero. Verde claro con número: dentro del límite. Rojo: te pasaste.':'Verde: día limpio. Rojo: recaída.')+' Toca un día para abrirlo.':'Punto izquierdo: hábitos (verde todos al día, ámbar parcial, rojo exceso o recaída). Punto derecho: hay tareas o quehaceres ese día. Toca un día para abrirlo.')+'</p>';
   return out;
 }
 
 function viewTareas(){
+  if(ui.dhist)return viewDoneHist();
+  var btnH=doneItems().length?'<button class="btn block" data-act="dh-open" style="margin-top:10px">Ver todo lo hecho</button>':'';
   var out='<div class="seg" role="group" aria-label="Vista">'+
     '<button data-act="subtab" data-sub="tareas" aria-pressed="'+(ui.taskTab==='tareas')+'">Tareas</button>'+
     '<button data-act="subtab" data-sub="quehaceres" aria-pressed="'+(ui.taskTab==='quehaceres')+'">Quehaceres</button></div>';
@@ -3099,13 +3170,14 @@ function viewTareas(){
     var done=S.tasks.filter(function(t){return t.done;}).sort(function(a,b){return (b.doneAt||'')<(a.doneAt||'')?-1:1;}).slice(0,10);
     out+='<section class="sect"><h2>Pendientes ('+pend.length+')</h2>'+(pend.length?'<ul class="rows">'+pend.map(taskRow).join('')+'</ul>':'<p class="empty">No tienes tareas pendientes.</p>')+'</section>';
     if(done.length)out+='<section class="sect"><h2>Hechas recientemente</h2><ul class="rows">'+done.map(taskRow).join('')+'</ul></section>';
+    out+=btnH;
   }else{
     out+='<button class="btn primary block" data-act="chore-new">Añadir quehacer</button>';
     var act={},T0=todayStr();S.chores.forEach(function(c){(c.hist||[]).forEach(function(d){if(diff(T0,d)<=13&&diff(T0,d)>=0)(act[d]=act[d]||[]).push(c);});});
     var days=Object.keys(act).sort().reverse();
     var actHtml='<section class="sect"><h2>Hechos en los últimos 14 días</h2>'+(days.length?'<ul class="rows">'+days.map(function(d){return '<li class="row"><span class="rowmain"><span class="t">'+esc(relDay(d).charAt(0).toUpperCase()+relDay(d).slice(1))+' · '+fmtShort(d)+'</span><span class="sub">'+act[d].map(function(c){return esc(c.title);}).join(', ')+'</span></span></li>';}).join('')+'</ul>':'<p class="empty">Aún no has registrado quehaceres.</p>')+'</section>';
     out+='<section class="sect"><h2>Quehaceres del hogar ('+S.chores.length+')</h2>'+(S.chores.length?'<ul class="rows">'+sortedChores().map(function(c){return choreRow(c,true);}).join('')+'</ul>':'<p class="empty">Añade tareas que se repiten, como aspirar cada 4 días. La app te dice cuáles tocan según la última vez que las hiciste.</p>')+'</section>';
-    out+=actHtml;
+    out+=actHtml+btnH;
   }
   return out;
 }
@@ -3388,7 +3460,7 @@ var VIEWS={hoy:viewHoy,tareas:viewTareas,compras:viewComprasTab,habitos:viewHabi
 var elHead=document.getElementById('head'),elMain=document.getElementById('main'),elNav=document.getElementById('nav'),elSheet=document.getElementById('sheet');
 
 /* Botón atrás del móvil: cada pantalla queda en el historial del navegador */
-var NAV_KEYS=['tab','ftab','goal','recipe','mealSub','shopTab','taskTab','hist','fday','fcat','fall','view','review','prev'],NAV_ALL=NAV_KEYS.concat(['fmonth','date','fhl']);
+var NAV_KEYS=['tab','ftab','goal','recipe','mealSub','shopTab','taskTab','hist','fday','fcat','fall','view','review','prev','dhist'],NAV_ALL=NAV_KEYS.concat(['fmonth','date','fhl']);
 var navLast='',navReady=false,navRestoring=false,navExitAt=0,navSheetSkip=false;
 function navSnap(keys){var o={};keys.forEach(function(k){o[k]=ui[k];});return o;}
 function navKey(){return JSON.stringify(navSnap(NAV_KEYS));}
@@ -3672,6 +3744,9 @@ function act(a,ds){
     case 'goto-day-id':closeSheet();act('goto-day',{date:ds.id});return;
     case 'go':ui.tab=ds.tab;if(ds.sub)ui.taskTab=ds.sub;ui.confirm='';break;
     case 'subtab':ui.taskTab=ds.sub;break;
+    case 'dh-open':ui.dhist={f:'',n:3};ui.dq='';elMain.scrollTop=0;break;
+    case 'dh-f':ui.dhist.f=ds.id||'';break;
+    case 'dh-more':ui.dhist.n=(ui.dhist.n||3)+3;break;
     case 'view-set':ui.view=ds.view;break;
     case 'date-prev':case 'date-next':
       var sg=a==='date-prev'?-1:1;
@@ -3998,6 +4073,7 @@ document.addEventListener('change',function(e){
 document.addEventListener('input',function(e){
   if(e.target.id==='fq'){ui.fq=e.target.value;ui.focus='#fq';render();}
   if(e.target.id==='fmin'||e.target.id==='fmax'){ui[e.target.id]=e.target.value;ui.focus='#'+e.target.id;render();}
+  if(e.target.id==='dq'){ui.dq=e.target.value;ui.focus='#dq';render();}
   if(e.target.id==='rq'){ui.rq=e.target.value;ui.focus='#rq';render();}
 });
 document.addEventListener('keydown',function(e){

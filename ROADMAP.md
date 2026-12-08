@@ -51,6 +51,7 @@ Hoy (día/semana/mes), tareas, metas de ahorro con sobres, meal prep, quehaceres
 | 9 | Según necesidad: IndexedDB cuando el espacio lo pida, copias cifradas con contraseña | Pendiente |
 | 11 | Diseño para PC (uso semanal en Finanzas): menú a la izquierda y dos paneles. Parejas decididas: Movimientos (lista + detalle), Por clasificar (grupos + movimientos), Conciliar (apuntados + candidatos), Presupuestos (categorías + historial), Cuentas e importar (cuentas + resultado), Metas (lista + detalle). Hoy, Tareas, Compras y Hábitos: una columna ancha. Orden: barra lateral + Movimientos y Por clasificar, después Conciliar y Presupuestos | Decidido, sin prioridad aún |
 | 10 | Avisos en el móvil (Android, Capacitor): ver diseño abajo | Decidido, sin prioridad aún (después de 8a y 6b) |
+| 12 | Historial de lo hecho + resumen en Semana y Mes. (1) Tareas › «Ver todas»: tareas hechas y quehaceres (como «Casa») en un solo registro, agrupado por mes y semana con totales, buscador por texto y filtro por área, estrella en prioritarias; las 10 recientes se quedan igual. (2) Semana: resumen «N tareas hechas (X prioritarias)» con desglose por área. (3) Mes: chip «Tareas» con conteo por día, total del mes y desglose por área. Solo cuenta el día en que se hizo; no se marca el retraso; sin metas ni rachas. Orden: 1, 2, 3 | Hecho (2026.12.09, sin subir) |
 
 ## Dependencias entre módulos
 

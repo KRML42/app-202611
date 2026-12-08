@@ -10,6 +10,8 @@ Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (m
 - Solo cuenta el día en que se hizo; no se marca el retraso.
 - Al volver atrás desde un día, se mantiene el mes que estabas viendo.
 - PC (pantalla de 1024 px o más): menú lateral izquierdo y panel de detalle a la derecha en Movimientos y Por clasificar.
+- PC: Por clasificar con «Ver en el panel» (movimientos del grupo); Presupuesto con «Ver historial» en el panel; Metas con el detalle al lado; Cuentas con la importación al lado; Conciliar en dos columnas.
+- Módulos activables (Más › Módulos): Hábitos, Tareas, Quehaceres, Listas de compra, Meal prep y Finanzas. Ocultar no borra datos; Meal prep depende de Listas; la pestaña Tareas desaparece solo si se ocultan Tareas y Quehaceres. Instalación nueva: se eligen los módulos y se ve un tutorial corto de los elegidos; al activar un módulo nuevo se muestra el suyo. Usuarios actuales: todo activo y sin tutoriales.
 
 ## 2026.12.08 · «Volver» fijo y tecla Esc
 

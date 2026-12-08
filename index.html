@@ -206,7 +206,16 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 nav{grid-template-columns:repeat(6,1fr)}
 nav button{font-size:.66rem}
 /* PC: menú a la izquierda y panel de detalle (Movimientos y Por clasificar) */
+.wideonly{display:none}
 @media (min-width:1024px){
+.wideonly{display:inline-block}
+body.pane2 #head>*,body.pane2 #main>*{max-width:none;margin-left:0!important;margin-right:0!important}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.two>.r{position:sticky;top:8px;max-height:calc(100vh - 170px);overflow-y:auto}
+.two .backbar{display:none}
+.two>.r>.note:only-child{margin-top:40px;text-align:center}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+body.dock #sheet .sheet.ph.pl{align-content:start;text-align:left;color:var(--ink);overflow-y:auto}
 #app{max-width:none;display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 #head{grid-column:2;grid-row:1;padding:28px 32px 4px}
 #main{grid-column:2;grid-row:2;padding:8px 32px 40px}
@@ -279,7 +288,7 @@ var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
 var APP_VERSION='2026.12.09';
 var CHANGES=[
-  {v:'2026.12.09',items:['Nuevo «Ver todo lo hecho» en Tareas: tareas y quehaceres (como «Casa») en un solo registro, agrupado por mes y semana, con buscador y filtro por área o prioridad. Cuenta el día en que se hizo cada cosa.','En Semana, un resumen de lo hecho con las tareas por área. En Mes, el chip «Tareas» muestra cuántas hiciste cada día y el total del mes.','Al volver atrás desde un día, la app te deja en el mes que estabas viendo.','En el ordenador (pantalla ancha): menú a la izquierda y, en Movimientos y Por clasificar, el detalle se abre en un panel a la derecha sin tapar la lista.']},
+  {v:'2026.12.09',items:['Nuevo «Ver todo lo hecho» en Tareas: tareas y quehaceres (como «Casa») en un solo registro, agrupado por mes y semana, con buscador y filtro por área o prioridad. Cuenta el día en que se hizo cada cosa.','En Semana, un resumen de lo hecho con las tareas por área. En Mes, el chip «Tareas» muestra cuántas hiciste cada día y el total del mes.','Al volver atrás desde un día, la app te deja en el mes que estabas viendo.','En el ordenador (pantalla ancha): menú a la izquierda y, en Movimientos y Por clasificar, el detalle se abre en un panel a la derecha sin tapar la lista. En Por clasificar, «Ver en el panel» muestra los movimientos de un grupo. Presupuesto, Metas y Cuentas usan dos columnas (lista y detalle o importación) y Conciliar muestra los gastos apuntados en dos columnas.','Nuevo Más › Módulos: puedes ocultar Hábitos, Tareas, Quehaceres, Listas de compra, Meal prep o Finanzas. Ocultar no borra datos y todo sigue en las copias. Meal prep necesita las listas. Al activar un módulo nuevo ves unos primeros pasos cortos, y en una instalación nueva eliges los módulos al empezar.']},
   {v:'2026.12.08',items:['El botón «Volver» ahora se queda fijo arriba mientras te desplazas por las pantallas de detalle (metas, recetas, historial, resumen, conciliar…), así no hace falta subir ni usar el botón atrás del navegador. En Movimientos, al ver un día, una categoría o «todos los meses» aparece también «Volver».','En el ordenador, la tecla Esc cierra la hoja abierta o, si no hay ninguna, vuelve de la pantalla de detalle.']},
   {v:'2026.12.05',items:['Apuntar un gasto: nuevo botón «Dividir en varias líneas». Pones el importe, lo pulsas y repartes el gasto por categorías al momento, sin esperar al banco. Al unirse con el movimiento del extracto, este recibe las líneas (si el importe del banco difiere un poco, se reparten en proporción y cuadra). Cuentan en tus presupuestos desde el primer momento.']},
   {v:'2026.12.04.1',items:['Mes por hábito: en los hábitos de «hacer» ahora aparece primero «Esta semana: 2 de 4 · faltan 2», contando los días de la semana aunque sean del mes anterior. La línea del mes se aclara («1 día este mes, 4 días contados»).']},
@@ -571,8 +580,11 @@ function normalize(o){
 }
 var hadStored=false;
 function load(){
-  try{var raw=localStorage.getItem(KEY);if(raw){hadStored=true;var o=JSON.parse(raw);if(o&&o.v===1&&o.tasks&&o.lists&&o.habits&&o.chores)return normalize(o);}}catch(e){}
-  return normalize(DEMO?demoData():seed());
+  try{var raw=localStorage.getItem(KEY);if(raw){hadStored=true;var o=JSON.parse(raw);if(o&&o.v===1&&o.tasks&&o.lists&&o.habits&&o.chores){var o1=normalize(o);if(!o1.prefs.tutSeen)o1.prefs.tutSeen={habits:1,tasks:1,chores:1,lists:1,meal:1,fin:1};return o1;}}}catch(e){}
+  var o0=normalize(DEMO?demoData():seed());
+  if(DEMO){try{var rr=JSON.parse(localStorage.getItem('mi-dia-v1')||'null');if(rr&&rr.prefs&&rr.prefs.mods)o0.prefs.mods=Object.assign({},rr.prefs.mods);}catch(e){}}
+  else o0.prefs.firstRun=1;
+  return o0;
 }
 var S=load();
 var news=null;
@@ -675,6 +687,7 @@ function habitStatus(h,date){
   return v>0?'bad':'ok';
 }
 function daySummary(date){
+  if(!modOn('habits'))return '';
   var st=S.habits.map(function(h){return habitStatus(h,date);}).filter(function(x){return x!=='na'&&x!=='rest';});
   if(!st.length)return '';
   if(st.indexOf('bad')>=0)return 'bad';
@@ -847,7 +860,7 @@ function viewConc(){
   var ps=(S.fin.pend||[]).slice().sort(function(a,b){return a.date<b.date?-1:1;}),out='<div class="backbar"><button class="btn small" data-act="ftab" data-t="mov">‹ Movimientos</button></div><section class="sect"><h2>Gastos apuntados ('+ps.length+')</h2>';
   out+='<p class="note">Une cada gasto que apuntaste con su movimiento del banco. La app busca el mismo importe (o parecido, por las retenciones) desde 1 día antes hasta 5 días después.</p>';
   if(!ps.length)return out+'<p class="empty">No tienes gastos apuntados pendientes.</p></section>';
-  out+=ps.map(function(p){
+  out+='<div class="cgrid">'+ps.map(function(p){
     var st=pendState(p),h='<form class="habit" data-form="conc" data-id="'+p.id+'"><h3>'+fmtShort(p.date)+' · '+money(p.a)+(p.n?' · '+esc(p.n):'')+'</h3><p class="note" style="margin:0">'+esc(p.sp&&p.sp.length?'Dividido: '+p.sp.map(function(l){return l.sub||l.cat;}).join(', '):(p.cat?p.cat+(p.sub?' › '+p.sub:''):'Sin categoría'))+'</p>';
     if(st.k==='cand'){
       h+='<div class="qgrp"><ul>'+st.c.slice(0,5).map(function(t,i){return '<li><input type="radio" name="m" value="'+t.id+'"'+(i===0?' checked':'')+' style="width:20px;height:20px;flex:none" aria-label="Este"><span style="flex:1">'+fmtShort(t.dv)+' · <b>'+money(t.a)+'</b> · '+esc(txTitle(t))+(Math.abs(t.a-p.a)>=0.005?' <span class="warnt">(importe distinto)</span>':'')+'</span></li>';}).join('')+'</ul></div>';
@@ -856,7 +869,7 @@ function viewConc(){
       h+='<p class="note warnt" style="margin:4px 0">No apareció en el banco (ya tienes movimientos de días posteriores). ¿No se cobró, o fue en efectivo?</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" data-act="pend-del" data-id="'+p.id+'">'+(ui.confirm==='pend-'+p.id?'¿Borrar?':'Borrar')+'</button><button class="btn small" type="button" data-act="pend-edit" data-id="'+p.id+'">Editar</button></div>';
     }else h+='<p class="note" style="margin:4px 0">Esperando al extracto.</p><button class="btn small" type="button" data-act="pend-edit" data-id="'+p.id+'">Editar</button>';
     return h+'</form>';
-  }).join('');
+  }).join('')+'</div>';
   return out+'</section>';
 }
 function isUnc(t){return !t.cat&&!t.tr&&!(t.sp&&t.sp.length);}
@@ -1214,21 +1227,29 @@ function viewFin(){
   if(!ui.fmonth)ui.fmonth=defaultMonth();
   var tabs=[['resumen','Resumen'],['mov','Movimientos'],['cola','Por clasificar'+(unc?' ('+unc+')':'')],['pres','Presupuesto'],['prev','Previsión'],['fijos','Fijos'],['metas','Metas'],['cuentas','Cuentas'],['cats','Categorías']];
   var out='<div class="chips" style="flex-wrap:wrap;overflow:visible" role="group" aria-label="Finanzas">'+tabs.map(function(t){return '<button class="chip" data-act="ftab" data-t="'+t[0]+'" aria-pressed="'+(ui.ftab===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>';
-  if(ui.ftab==='hist'&&ui.hist)return viewFinHist();
-  if(ui.ftab==='goal'){var gg=goalOf(ui.goal);if(gg)return viewGoal(gg);ui.ftab='metas';}
+  var wide=!!wideMQ.matches;
+  if(ui.ftab==='hist'&&ui.hist){if(!wide)return viewFinHist();return out+'<div class="two"><div class="l">'+finTab(ui.hist.back||'resumen',unc)+'</div><div class="r">'+viewFinHist()+'</div></div>';}
+  if(ui.ftab==='goal'){var gg=goalOf(ui.goal);if(gg){if(!wide)return viewGoal(gg);return out+'<div class="two"><div class="l">'+viewFinMetas()+'</div><div class="r">'+viewGoal(gg)+'</div></div>';}ui.ftab='metas';}
   if(ui.ftab==='goalsarch')return viewGoalsArch();
   if(ui.ftab==='dups')return viewDups();
   if(ui.ftab==='conc')return viewConc();
-  if(ui.ftab==='metas')return out+viewFinMetas();
-  if(ui.ftab==='mov')return out+viewFinMov();
-  if(ui.ftab==='cola')return out+viewFinCola();
-  if(ui.ftab==='pres')return out+viewFinPres();
-  if(ui.ftab==='prev')return out+viewFinPrev();
-  if(ui.ftab==='fijos')return out+viewFinFijos();
-  if(ui.ftab==='cuentas')return out+viewFinCuentas();
-  if(ui.ftab==='cats')return out+viewFinCats();
-  return out+viewFinResumen(unc);
+  if(wide&&ui.ftab==='pres')return out+'<div class="two"><div class="l">'+viewFinPres()+'</div><div class="r"><p class="note">Pulsa «Ver historial» en una categoría para ver sus últimos 12 meses aquí.</p></div></div>';
+  if(wide&&ui.ftab==='metas'&&goalsActive().length)return out+'<div class="two"><div class="l">'+viewFinMetas()+'</div><div class="r"><p class="note">Toca una meta para ver su detalle aquí.</p></div></div>';
+  return out+finTab(ui.ftab,unc);
 }
+function finTab(t,unc){
+  if(t==='goal'){var g=goalOf(ui.goal);return g?viewGoal(g):viewFinMetas();}
+  if(t==='metas')return viewFinMetas();
+  if(t==='mov')return viewFinMov();
+  if(t==='cola')return viewFinCola();
+  if(t==='pres')return viewFinPres();
+  if(t==='prev')return viewFinPrev();
+  if(t==='fijos')return viewFinFijos();
+  if(t==='cuentas')return viewFinCuentas();
+  if(t==='cats')return viewFinCats();
+  return viewFinResumen(unc);
+}
+
 function monthsBack(end,n){var y=+end.slice(0,4),m=+end.slice(5,7),r=[];for(var i=0;i<n;i++){r.unshift(y+'-'+(m<10?'0':'')+m);m--;if(!m){m=12;y--;}}return r;}
 function histData(cat,sub){
   var r={},first='';
@@ -2329,7 +2350,7 @@ function viewFinPres(){
   else out+='<ul class="rows">'+rows.map(function(r){
     var pct=r.b>0?Math.min(100,Math.round(r.s/r.b*100)):0,cl=r.b>0?(r.s>r.b?'over':r.s>=r.b*0.8?'warn':''):'';
     var sub=r.b>0?(r.s>r.b?'<b class="over-t">Te pasas '+money(r.s-r.b)+'</b>':'Quedan '+money(r.b-r.s)):'Sin presupuesto';
-    return '<li class="crow"><button class="crowbtn" data-act="bud-edit" data-cat="'+esc(r.c.name)+'"><span class="cn">'+esc(r.c.name)+'</span><span class="amt">'+money(r.s)+(r.b>0?' / '+money(r.b):'')+'</span>'+(r.b>0?'<span class="bar '+cl+'"><i style="width:'+Math.max(pct,2)+'%"></i></span>':'')+'<span class="sub" style="grid-column:1/-1;font-size:.85rem;color:var(--muted)">'+sub+'</span></button></li>';
+    return '<li class="crow"><button class="crowbtn" data-act="bud-edit" data-cat="'+esc(r.c.name)+'"><span class="cn">'+esc(r.c.name)+'</span><span class="amt">'+money(r.s)+(r.b>0?' / '+money(r.b):'')+'</span>'+(r.b>0?'<span class="bar '+cl+'"><i style="width:'+Math.max(pct,2)+'%"></i></span>':'')+'<span class="sub" style="grid-column:1/-1;font-size:.85rem;color:var(--muted)">'+sub+'</span></button><button class="link2 wideonly" style="margin:0 0 8px 12px" data-act="hist" data-id="'+esc(r.c.name)+'||">Ver historial</button></li>';
   }).join('')+'</ul>';
   out+='</section>';
   var empty=gcats.filter(function(c){return !(F.budgets[c.name]>0)&&avgSpend(c.name)>0;});
@@ -2431,7 +2452,7 @@ function viewFinCola(){
   out+='<div class="chips" style="margin-top:8px"><span class="note" style="margin:0">Ordenar por:</span>'+[['monto','Monto'],['cantidad','Nº de movimientos']].map(function(o){return '<button class="chip" data-act="qsort" data-s="'+o[0]+'" aria-pressed="'+((ui.qsort||'monto')===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';
   gs.slice(0,40).forEach(function(g,gi){
     var ds=g.items.map(function(t){return t.dv;}).sort(),typ=median(g.items.map(function(t){return Math.abs(t.a);}));
-    out+='<form class="habit" data-form="q-apply" data-gi="'+gi+'"><div class="hd"><div><h3>'+esc(disp(g.key)||'Sin nombre')+'</h3><span class="tag">'+g.items.length+(g.items.length===1?' movimiento':' movimientos')+' · '+money(g.total)+' · '+fmtShort(ds[0])+(ds[0]!==ds[ds.length-1]?' a '+fmtShort(ds[ds.length-1]):'')+'</span></div></div>'+
+    out+='<form class="habit" data-form="q-apply" data-gi="'+gi+'"><div class="hd"><div><h3>'+esc(disp(g.key)||'Sin nombre')+'</h3><span class="tag">'+g.items.length+(g.items.length===1?' movimiento':' movimientos')+' · '+money(g.total)+' · '+fmtShort(ds[0])+(ds[0]!==ds[ds.length-1]?' a '+fmtShort(ds[ds.length-1]):'')+'</span></div><button type="button" class="btn small wideonly" data-act="q-focus" data-key="'+esc(g.key)+'">Ver en el panel</button></div>'+
       '<details class="qgrp"><summary>Ver '+(g.items.length===1?'el movimiento':'los movimientos')+'</summary><ul>'+g.items.slice().sort(function(a,b){return a.dv<b.dv?1:-1;}).slice(0,60).map(function(t){return '<li><input type="checkbox" name="sel" value="'+t.id+'" checked aria-label="Seleccionar movimiento del '+fmtShort(t.dv)+'" style="width:20px;height:20px;flex:none"><span style="flex:1">'+fmtShort(t.dv)+' · <b>'+money(t.a)+'</b> · '+esc(txTitle(t))+(S.fin.accounts.length>1?' · '+esc(accName(t.acc)):'')+'</span><button type="button" class="link2" data-act="fday" data-d="'+t.dv+'" data-id="'+t.id+'">Ver el día</button></li>';}).join('')+(g.items.length>60?'<li><span class="note" style="margin:0">y '+(g.items.length-60)+' más</span></li>':'')+'</ul></details>'+
       '<label>Coincide con esta palabra o frase<input name="text" value="'+esc(g.key)+'" required autocomplete="off"></label>'+
       '<label>Categoría<select name="cat" required>'+opts+'</select></label>'+
@@ -2460,7 +2481,9 @@ function viewFinCuentas(){
     out+='</div>';
   });
   if(ui.undoImp&&(ui.importResults||[]).some(function(r){return !r.error&&r.added>0;}))out+='<button class="btn block" style="margin-top:8px" data-act="imp-undo">Deshacer esta importación</button><p class="note">Quita lo que se añadió y deja todo como estaba antes. Solo está disponible hasta que hagas otro cambio.</p>';
-  out+='</section><section class="sect"><h2>Cuentas</h2>';
+  out+='</section>';
+  var impHtml=out;out='';
+  out+='<section class="sect"><h2>Cuentas</h2>';
   out+=F.accounts.length?'<ul class="rows">'+F.accounts.map(function(a){var b=accBalance(a),n=F.txns.filter(function(t){return t.acc===a.id;}).length;
     return '<li class="row"><button class="rowmain" data-act="acc-edit" data-id="'+a.id+'"><span class="t">'+esc(a.name)+'</span><span class="sub">'+accTypeName(a.type)+' · '+n+' movimientos'+(b?' · saldo '+money(b.b):'')+'</span></button></li>';}).join('')+'</ul>':'<p class="empty">Aún no hay cuentas.</p>';
   out+='<button class="btn block" data-act="acc-new">Añadir cuenta</button></section>';
@@ -2470,7 +2493,8 @@ function viewFinCuentas(){
   var npair=F.txns.filter(function(t){return t.tr&&t.a<0;}).length;
   if(F.accounts.length>1)out+='<p class="note">'+(npair?npair+(npair===1?' traspaso emparejado':' traspasos emparejados')+' entre tus cuentas. No cuentan como ingreso ni gasto.':'No hay traspasos emparejados entre tus cuentas.')+'</p>';
   out+='<p class="note legend">Cuando importas varias cuentas, la app empareja los traspasos entre ellas (mismo importe, fechas cercanas): no cuentan como ingreso ni gasto, y lo que pasa de la cuenta corriente a la de ahorro, menos lo que vuelve, es tu ahorro del mes. Si un emparejamiento no es correcto, ábrelo y márcalo como movimiento normal.</p>';
-  return out;
+  if(wideMQ.matches)return '<div class="two"><div class="l">'+out+'</div><div class="r">'+impHtml+'</div></div>';
+  return impHtml+out;
 }
 function viewFinCats(){
   var F=S.fin,out='<section class="sect"><h2>Gastos compartidos</h2>';
@@ -2726,6 +2750,58 @@ var ICONS={
   mas:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
 };
 var TITLES={hoy:'Hoy',tareas:'Tareas',compras:'Compras',habitos:'Hábitos',fin:'Finanzas',mas:'Más'};
+var MODS=[['habits','Hábitos'],['tasks','Tareas'],['chores','Quehaceres'],['lists','Listas de compra'],['meal','Meal prep'],['fin','Finanzas']];
+function modOn(k){var m=(S.prefs&&S.prefs.mods)||{};if(m[k]===false)return false;if(k==='meal'&&m.lists===false)return false;return true;}
+function tabOn(t){if(t==='tareas')return modOn('tasks')||modOn('chores');if(t==='compras')return modOn('lists');if(t==='habitos')return modOn('habits');if(t==='fin')return modOn('fin');return true;}
+var MTUT={
+  habits:['Hábitos','Crea los que quieras: de hacer (con meta por semana), de reducir (con límite) o de evitar.','Márcalos cada día en Hoy. «Ver mes» en cada hábito muestra tu progreso y tus rachas.','Un periodo especial (vacaciones) los pausa sin romper rachas.'],
+  tasks:['Tareas','Son cosas puntuales: con fecha opcional y una zona o etiqueta.','Con la estrella las conviertes en prioridades de la semana y salen en Hoy.','«Ver todo lo hecho» guarda tu historial de logros por semana y mes.'],
+  chores:['Quehaceres','Son tareas de la casa que se repiten cada cierto número de días.','La app te dice cuáles tocan hoy y cuáles van atrasadas según la última vez que los hiciste.','Puedes posponerlos o pausarlos con un periodo especial.'],
+  lists:['Listas de compra','Crea listas, añade productos y márcalos al comprarlos.','Los pendientes salen en Hoy para que no se te olviden.'],
+  meal:['Meal prep','Guarda tus ingredientes con el precio de cada tienda y crea recetas con coste por ración.','Con el plan semanal, los ingredientes pasan a tu lista de compra.','Necesita las listas de compra activadas.'],
+  fin:['Finanzas','Importa el extracto de tu banco (.xlsx o .csv) desde Cuentas y clasifica lo que no reconozca en «Por clasificar».','Con «+ Apuntar un gasto» en Hoy anotas gastos al momento y luego se unen con el banco.','Presupuestos, fijos, previsión y metas viven aquí. Todo se queda en tu dispositivo.']
+};
+function openTutorial(keys){
+  keys=keys.filter(function(k){return MTUT[k];});if(!keys.length)return;
+  S.prefs.tutSeen=S.prefs.tutSeen||{};keys.forEach(function(k){S.prefs.tutSeen[k]=1;});save();
+  openSheet({title:keys.length===1?'Primeros pasos: '+MTUT[keys[0]][0]:'Primeros pasos',values:{},okLabel:'Entendido',noCancel:true,
+    fieldsFn:function(){var f=[];keys.forEach(function(k){var t=MTUT[k];if(keys.length>1)f.push({type:'head',label:t[0]});t.slice(1).forEach(function(x,i){f.push({id:'t'+k+i,type:'info',text:x});});});return f;},
+    onSave:function(){}});
+}
+function openModulePicker(){
+  var vals={};MODS.forEach(function(m){vals[m[0]]=true;});
+  openSheet({title:'¿Qué quieres usar?',values:vals,okLabel:'Empezar',noCancel:true,
+    fieldsFn:function(v){var f=[{id:'i0',type:'info',text:'Elige los módulos que te interesan. Puedes cambiarlos cuando quieras en Más › Módulos y no se borra nada.'}];
+      MODS.forEach(function(m){f.push({type:'button',label:(v[m[0]]?'✓ ':'')+m[1],act:'mod-pick',data:m[0],cls:v[m[0]]?'primary':''});});
+      if(v.meal&&!v.lists)f.push({id:'i1',type:'info',text:'Meal prep necesita las listas de compra: se activarán también.'});
+      return f;},
+    onSave:function(v){
+      var sv=ui.sheet.values,ch=[];
+      if(!MODS.some(function(m){return sv[m[0]];}))return 'Elige al menos un módulo.';
+      S.prefs.mods={};MODS.forEach(function(m){S.prefs.mods[m[0]]=!!sv[m[0]];});
+      if(S.prefs.mods.meal)S.prefs.mods.lists=true;
+      delete S.prefs.firstRun;
+      MODS.forEach(function(m){if(S.prefs.mods[m[0]])ch.push(m[0]);});
+      setTimeout(function(){openTutorial(ch);},0);
+    }});
+}
+function modSet(k,on){
+  S.prefs.mods=S.prefs.mods||{};var m=S.prefs.mods,turned=[];
+  if(on){if(m[k]===false)turned.push(k);m[k]=true;if(k==='meal'&&m.lists===false){m.lists=true;turned.unshift('lists');ui.msg='Meal prep necesita las listas de compra: se han activado también.';}}
+  else{m[k]=false;if(k==='lists'&&m.meal!==false)ui.msg='Meal prep se oculta mientras las listas de compra estén ocultas.';}
+  save();
+  var seen=S.prefs.tutSeen||{};turned=turned.filter(function(x){return !seen[x];});
+  return turned;
+}
+function viewModulos(){
+  var out='<section class="sect"><h2>Módulos</h2><p class="note">Elige qué partes de la app quieres ver. Ocultar un módulo no borra sus datos: se conservan y entran en las copias de seguridad.</p><ul class="rows">';
+  MODS.forEach(function(m){
+    var on=modOn(m[0]),stored=!((S.prefs.mods||{})[m[0]]===false),why=(m[0]==='meal'&&stored&&!on)?'Oculto porque las listas de compra están ocultas.':'';
+    out+='<li class="row"><span class="rowmain"><span class="t">'+m[1]+'</span>'+(why?'<span class="sub">'+why+'</span>':'')+'</span><button class="btn small'+(on?' primary':'')+'" data-act="mod-toggle" data-id="'+m[0]+'" aria-pressed="'+on+'" aria-label="'+m[1]+': '+(on?'activado':'desactivado')+'">'+(on?'Activado':'Oculto')+'</button></li>';
+  });
+  out+='</ul></section>';
+  return out;
+}
 
 function dotsHtml(h){
   var T=todayStr(),start=habitStart(h),out='';
@@ -2830,7 +2906,7 @@ function spendResid(from,to){
 function viewReview(){
   var T=todayStr(),b=addDays(T,-1),a=addDays(b,-6),pb=addDays(a,-1),pa=addDays(pb,-6);
   var out='<div class="backbar"><button class="btn small" data-act="review-close">‹ Hoy</button></div><h2 style="margin:8px 0 2px">Tu semana</h2><p class="note" style="margin:0">Del '+fmtShort(a)+' al '+fmtShort(b)+'. Los fallos son datos: sirven para ajustar, no para juzgarte.</p>';
-  if(S.habits.length){
+  if(modOn('habits')&&S.habits.length){
     out+='<section class="sect"><h2>Hábitos</h2><ul class="rows">'+S.habits.map(function(h){
       var cur=habitWeekLine(h,a,b),prv=habitWeekLine(h,pa,pb),tr='';
       if(cur.v!==prv.v){var better=cur.low?cur.v<prv.v:cur.v>prv.v;tr=' · <span class="'+(better?'okt':'warnt')+'">'+(better?'mejor':'peor')+' que la semana anterior ('+prv.v+')</span>';}
@@ -2840,8 +2916,13 @@ function viewReview(){
   var ch=0;S.chores.forEach(function(c){(c.hist||[]).forEach(function(d){if(d>=a&&d<=b)ch++;});});
   var chLate=S.chores.filter(function(c){return choreInfo(c).state==='late';}).length;
   var pdone=done.filter(function(t){return t.star;}).length;
-  out+='<section class="sect"><h2>Tareas y casa</h2><p class="note">'+done.length+(done.length===1?' tarea hecha':' tareas hechas')+(pdone?' ('+pdone+' prioritarias)':'')+' · '+ch+(ch===1?' quehacer hecho':' quehaceres hechos')+(late.length?' · '+late.length+' con fecha pasada':'')+(chLate?' · '+chLate+' quehaceres atrasados':'')+'.</p></section>';
-  if(S.fin&&(S.fin.txns.length||S.fin.pend.length)){
+  var tcP=[];
+  if(modOn('tasks'))tcP.push(done.length+(done.length===1?' tarea hecha':' tareas hechas')+(pdone?' ('+pdone+' prioritarias)':''));
+  if(modOn('chores'))tcP.push(ch+(ch===1?' quehacer hecho':' quehaceres hechos'));
+  if(modOn('tasks')&&late.length)tcP.push(late.length+' con fecha pasada');
+  if(modOn('chores')&&chLate)tcP.push(chLate+' quehaceres atrasados');
+  if(tcP.length)out+='<section class="sect"><h2>'+(modOn('tasks')&&modOn('chores')?'Tareas y casa':modOn('tasks')?'Tareas':'Casa')+'</h2><p class="note">'+tcP.join(' · ')+'.</p></section>';
+  if(modOn('fin')&&S.fin&&(S.fin.txns.length||S.fin.pend.length)){
     var sp=0,spp=0,byc={};
     spendResid(pa,b).forEach(function(x){if(x.d>=a&&x.d<=b){sp+=x.v;byc[x.cat]=(byc[x.cat]||0)+x.v;}else if(x.d>=pa&&x.d<=pb)spp+=x.v;});
     var bt=0;Object.keys(S.fin.budgets).forEach(function(k){bt+=S.fin.budgets[k]||0;});var pace=bt*7/30.4;
@@ -2850,15 +2931,17 @@ function viewReview(){
     out+='<section class="sect"><h2>Dinero</h2><div class="tiles"><div class="tile"><span>Gastado</span><b>'+money(sp)+'</b></div><div class="tile"><span>Semana anterior</span><b>'+money(spp)+'</b></div>'+(bt?'<div class="tile"><span>Ritmo de tu presupuesto</span><b class="'+(sp>pace?'warn-t':'')+'">'+money(pace)+'</b></div>':'')+'</div>';
     if(top.length)out+='<p class="note">Donde más: '+top.map(function(k){return esc(k)+' '+money(byc[k]);}).join(', ')+'.</p>';
     if(ld&&ld<b)out+='<p class="note warnt">Tu último extracto llega hasta el '+fmtShort(ld)+': puede faltar gasto.</p>';
-    var ms=mealSaving(a,b);if(ms.n)out+='<p class="note">Meal prep: '+mealCount(ms)+', '+money(ms.save)+' ahorrados.</p>';
+    var ms=modOn('meal')?mealSaving(a,b):{n:0};if(ms.n)out+='<p class="note">Meal prep: '+mealCount(ms)+', '+money(ms.save)+' ahorrados.</p>';
     var gs=goalsActive();if(gs.length)out+='<p class="note">Metas: '+gs.map(function(g){return esc(g.name)+' '+Math.round(goalBal(g.id)/g.target*100)+' %';}).join(' · ')+'.</p>';
     var nu=S.fin.txns.filter(isUnc).length,nc=pendReview().length;
     if(nu||nc)out+='<div class="banner"><span>'+[nu?nu+' por clasificar':'',nc?nc+' gastos apuntados por conciliar':''].filter(Boolean).join(' · ')+'.</span><button class="btn small" data-act="ftab" data-t="'+(nc?'conc':'cola')+'">Ver</button></div>';
     out+='</section>';
   }
+  if(modOn('tasks')){
   out+=prioSection().replace('<h2>Prioridades de la semana</h2>','<h2>Prioridades para esta semana</h2><p class="note" style="margin-top:0">Elige de 1 a 3. Las verás en Hoy toda la semana; si surge otra el miércoles, también puedes añadirla.</p>');
   var cand=S.tasks.filter(function(t){return !t.done&&!t.star;}).slice(0,12);
   if(cand.length)out+='<details class="qgrp"><summary>Elegir de tus tareas pendientes</summary><ul>'+cand.map(function(t){return '<li><span style="flex:1">'+esc(t.title)+'</span><button type="button" class="link2" data-act="task-star" data-id="'+t.id+'">★ Prioridad</button></li>';}).join('')+'</ul></details>';
+  }
   out+='<button class="btn primary block" data-act="review-close" style="margin-top:12px">Listo</button>';
   return out;
 }
@@ -2870,46 +2953,54 @@ function hoyContent(){
   var late=S.chores.filter(function(c){return choreInfo(c).state==='late';}).length;
   var dueT=S.tasks.filter(function(t){return !t.done&&t.due&&(pOff(T,'tasks')?diff(t.due,T)===0:diff(t.due,T)<=0);});
   var noDate=S.tasks.filter(function(t){return !t.done&&!t.due;}).length;
-  if(S.fin&&S.fin.cardM&&S.fin.cardSeen!==S.fin.cardM)out+='<div class="banner"><span>Nuevo reparto de tu ahorro entre tus metas.</span><button class="btn small" data-act="go-metas">Ver</button></div>';
+  if(modOn('fin')&&S.fin&&S.fin.cardM&&S.fin.cardSeen!==S.fin.cardM)out+='<div class="banner"><span>Nuevo reparto de tu ahorro entre tus metas.</span><button class="btn small" data-act="go-metas">Ver</button></div>';
   var bkd=bkDue();if(bkd!=null)out+='<div class="banner" style="flex-wrap:wrap"><span>'+(S.prefs.bkLast?'Hace '+bkd+' días de tu última copia de seguridad.':'Aún no has hecho una copia de seguridad.')+'</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="bk-send">Enviar por correo</button><button class="btn small" data-act="bk-snooze">Luego</button></span></div>';
   if(S.demo&&demoLeft().length)out+='<div class="banner"><span>Quedan datos de ejemplo de cuando instalaste la app.</span><button class="btn small" data-act="demo-review">Revisar</button></div>';
   if(pOn)out+=periodBanner(pOn,T);
-  out+='<div class="strip">';
-  if(S.habits.length&&pOff(T,'habits'))out+='<span class="pill">Hábitos en pausa</span>';
-  else if(S.habits.length)out+='<span class="pill '+(okH===S.habits.length?'good':'soon')+'">Hábitos al día: '+okH+' de '+S.habits.length+'</span>';
-  if(pOff(T,'chores'))out+='<span class="pill">Quehaceres en pausa</span>';
-  else out+='<span class="pill '+(late?'late':'good')+'">'+(late?late+(late===1?' quehacer atrasado':' quehaceres atrasados'):'Quehaceres al día')+'</span>';
-  out+='<span class="pill '+(dueT.length?'today':'good')+'">'+(dueT.length?dueT.length+(dueT.length===1?' tarea para hoy':' tareas para hoy'):'Sin tareas para hoy')+'</span>';
-  out+='</div>';
+  var stripAt=out.length;out+='<div class="strip">';
+  if(modOn('habits')&&S.habits.length&&pOff(T,'habits'))out+='<span class="pill">Hábitos en pausa</span>';
+  else if(modOn('habits')&&S.habits.length)out+='<span class="pill '+(okH===S.habits.length?'good':'soon')+'">Hábitos al día: '+okH+' de '+S.habits.length+'</span>';
+  if(modOn('chores')&&pOff(T,'chores'))out+='<span class="pill">Quehaceres en pausa</span>';
+  else if(modOn('chores'))out+='<span class="pill '+(late?'late':'good')+'">'+(late?late+(late===1?' quehacer atrasado':' quehaceres atrasados'):'Quehaceres al día')+'</span>';
+  if(modOn('tasks'))out+='<span class="pill '+(dueT.length?'today':'good')+'">'+(dueT.length?dueT.length+(dueT.length===1?' tarea para hoy':' tareas para hoy'):'Sin tareas para hoy')+'</span>';
+  out+='</div>';if(out.slice(stripAt)==='<div class="strip"></div>')out=out.slice(0,stripAt);
 
   var dowT=(parse(T).getDay()+7)%7;
   if(dowT===((S.prefs&&S.prefs.reviewDay!=null)?+S.prefs.reviewDay:1)&&S.reviewSeen!==T&&!pOff(T,'review'))out+='<div class="banner"><span>Tu resumen de la semana está listo.</span><button class="btn small" data-act="review-open">Ver</button></div>';
-  if(S.fin&&S.fin.accounts.length)out+='<button class="btn block" data-act="quick-exp" style="margin:8px 0">+ Apuntar un gasto</button>';
+  if(modOn('fin')&&S.fin&&S.fin.accounts.length)out+='<button class="btn block" data-act="quick-exp" style="margin:8px 0">+ Apuntar un gasto</button>';
   if(pOn)out+=anchorsSection(T)+bestSection(T);
-  if(!pOff(T,'money'))out+=moneyCard();
-  if(S.tasks.some(function(t){return t.star&&(!t.done||(t.doneAt&&t.doneAt>=monday0(T)));}))out+=prioSection();
-  if(!pOff(T,'meal'))out+=mealSection(T);
+  if(modOn('fin')&&!pOff(T,'money'))out+=moneyCard();
+  if(modOn('tasks')&&S.tasks.some(function(t){return t.star&&(!t.done||(t.doneAt&&t.doneAt>=monday0(T)));}))out+=prioSection();
+  if(modOn('meal')&&!pOff(T,'meal'))out+=mealSection(T);
+  if(modOn('habits')){
   out+='<section class="sect"><h2>Hábitos<button class="link" data-act="go" data-tab="habitos">Ver todos</button></h2>';
   if(S.habits.length&&pOff(T,'habits'))out+='<p class="note" style="margin:0 0 6px">Hoy los hábitos están en pausa: no cuentan como fallo ni rompen rachas. Si hoy haces uno, se apunta igual.</p>';
   out+=S.habits.length?S.habits.map(habitCard).join(''):'<p class="empty">Aún no hay hábitos. Crea el primero en la pestaña Hábitos.</p>';
   out+='</section>';
+  }
 
+  if(modOn('chores')){
   var ch=sortedChores().filter(function(c){var s=choreInfo(c).state;return s==='late'||s==='today';});
   out+='<section class="sect"><h2>Quehaceres que tocan<button class="link" data-act="go" data-tab="tareas" data-sub="quehaceres">Ver todos</button></h2>';
   out+=ch.length?'<ul class="rows">'+ch.map(function(c){return choreRow(c,false);}).join('')+'</ul>':'<p class="empty">'+(pOff(T,'chores')?'Quehaceres en pausa durante tu periodo especial.':'Todo al día en casa.')+'</p>';
   var hechos=dayChoresDone(T);
   if(hechos.length)out+='<h3 class="minih">Hechos hoy</h3><ul class="rows">'+hechos.map(function(c){var nx=addDays(T,c.every);return '<li class="row"><button class="check on" data-act="chore-undo" data-id="'+c.id+'" aria-label="Deshacer '+esc(c.title)+'"></button><button class="rowmain" data-act="chore-edit" data-id="'+c.id+'"><span class="t">'+esc(c.title)+'</span><span class="sub">Próxima vez: '+relDay(nx)+'</span></button></li>';}).join('')+'</ul>';
   out+='</section>';
+  }
 
+  if(modOn('tasks')){
   out+='<section class="sect"><h2>Tareas de hoy<button class="link" data-act="go" data-tab="tareas" data-sub="tareas">Ver todas</button></h2>';
   out+=dueT.length?'<ul class="rows">'+dueT.sort(function(a,b){return a.due<b.due?-1:1;}).map(taskRow).join('')+'</ul>':'<p class="empty">No hay tareas con fecha para hoy.</p>';
   if(noDate)out+='<p class="note" style="margin-top:6px">Además tienes '+noDate+(noDate===1?' tarea sin fecha.':' tareas sin fecha.')+'</p>';
   out+='</section>';
+  }
 
+  if(modOn('lists')){
   var pend=S.lists.map(function(l){return {l:l,n:l.items.filter(function(i){return !i.done;}).length};}).filter(function(x){return x.n>0;});
   out+='<section class="sect"><h2>Compras pendientes</h2>';
   out+=pend.length?'<ul class="rows">'+pend.map(function(x){return '<li class="row"><button class="rowmain" data-act="go-list" data-id="'+x.l.id+'"><span class="t">'+esc(x.l.name)+'</span></button><span class="pill soon">'+x.n+(x.n===1?' producto':' productos')+'</span></li>';}).join('')+'</ul>':'<p class="empty">Las listas de compras están vacías.</p>';
   out+='</section>';
+  }
   if(!pOn)out+=anchorsSection(T)+bestSection(T);
   return out;
 }
@@ -2951,7 +3042,7 @@ function viewPeriodReview(id){
   out+='<section class="sect"><h2>Anclas</h2>'+(an.length?'<p class="note" style="margin:0 0 6px">'+ad.length+' de '+an.length+' hechas.</p><ul class="rows">'+an.map(function(a){return '<li class="row"><span class="rowmain"><span class="t'+(a.done?' done':'')+'">'+esc(a.t)+'</span></span><span class="pill'+(a.done?' good':'')+'">'+(a.done?'Hecha':'Sin hacer')+'</span></li>';}).join('')+'</ul>':'<p class="empty">No hubo anclas en este periodo.</p>')+'</section>';
   var tdone=S.tasks.filter(function(t){return t.done&&t.doneAt>=p.from&&t.doneAt<=end;}).length,cdone=0;
   S.chores.forEach(function(c){(c.hist||[]).forEach(function(d){if(d>=p.from&&d<=end)cdone++;});});
-  out+='<section class="sect"><h2>Lo demás</h2><p class="note" style="margin:0">Tareas hechas: '+tdone+'. Quehaceres hechos: '+cdone+'. Tómalo como un dato, no como una meta: descansar también era parte del plan.</p></section>';
+  out+='<section class="sect"><h2>Lo demás</h2><p class="note" style="margin:0">'+(modOn('tasks')?'Tareas hechas: '+tdone+'. ':'')+(modOn('chores')?'Quehaceres hechos: '+cdone+'. ':'')+'Tómalo como un dato, no como una meta: descansar también era parte del plan.</p></section>';
   return out;
 }
 
@@ -2992,9 +3083,10 @@ function habitDayRow(h,date,future){
 function viewDiaOtro(date){
   var T=todayStr(),future=diff(date,T)>0,out='';
   out+='<p class="note" style="margin-top:8px">'+(future?'Día futuro: puedes planificar tareas. Los hábitos se registran cuando llega el día.':'Corrige aquí lo que registraste este día. Los cambios actualizan rachas y estadísticas.')+'</p>';
-  if(!future)out+=mealSection(date);
+  if(!future&&modOn('meal'))out+=mealSection(date);
   if(!future)out+=bestSection(date);
-  out+='<section class="sect"><h2>Hábitos</h2>'+(S.habits.length?'<ul class="rows">'+S.habits.map(function(h){return habitDayRow(h,date,future);}).join('')+'</ul>':'<p class="empty">Aún no hay hábitos.</p>')+'</section>';
+  if(modOn('habits'))out+='<section class="sect"><h2>Hábitos</h2>'+(S.habits.length?'<ul class="rows">'+S.habits.map(function(h){return habitDayRow(h,date,future);}).join('')+'</ul>':'<p class="empty">Aún no hay hábitos.</p>')+'</section>';
+  if(modOn('chores')){
   out+='<section class="sect"><h2>Quehaceres</h2>';
   if(future){
     var due=dayChoresDue(date);
@@ -3006,8 +3098,9 @@ function viewDiaOtro(date){
     }).join('')+'</ul>':'<p class="empty">Aún no hay quehaceres.</p>';
   }
   out+='</section>';
+  }
   var ts=dayTasks(date);
-  out+='<section class="sect"><h2>Tareas</h2>'+(ts.length?'<ul class="rows">'+ts.map(function(t){
+  if(modOn('tasks'))out+='<section class="sect"><h2>Tareas</h2>'+(ts.length?'<ul class="rows">'+ts.map(function(t){
     return '<li class="row">'+(future?'<span class="check" aria-hidden="true" style="opacity:.4"></span>':'<button class="check'+(t.done?' on':'')+'" data-act="task-day" data-id="'+t.id+'" data-date="'+date+'" aria-label="'+(t.done?'Marcar como pendiente':'Marcar como hecha')+'"></button>')+
       '<button class="rowmain" data-act="task-edit" data-id="'+t.id+'"><span class="t'+(t.done?' done':'')+'">'+esc(t.title)+'</span>'+(t.area?'<span class="sub">'+esc(t.area)+'</span>':'')+'</button></li>';
   }).join('')+'</ul>':'<p class="empty">No hay tareas para este día.</p>')+
@@ -3017,8 +3110,8 @@ function viewDiaOtro(date){
 /* ===== Historial de lo hecho ===== */
 function doneItems(){
   var o=[];
-  S.tasks.forEach(function(t){if(t.done)o.push({k:'t',id:t.id,title:t.title,area:t.area||'',date:t.doneAt||'',star:!!t.star});});
-  S.chores.forEach(function(c){(c.hist||[]).forEach(function(d){o.push({k:'c',id:c.id,title:c.title,area:'Casa',sub:c.area||'',date:d});});});
+  if(modOn('tasks'))S.tasks.forEach(function(t){if(t.done)o.push({k:'t',id:t.id,title:t.title,area:t.area||'',date:t.doneAt||'',star:!!t.star});});
+  if(modOn('chores'))S.chores.forEach(function(c){(c.hist||[]).forEach(function(d){o.push({k:'c',id:c.id,title:c.title,area:'Casa',sub:c.area||'',date:d});});});
   return o;
 }
 function plu(n,a,b){return n+' '+(n===1?a:b);}
@@ -3080,12 +3173,12 @@ function viewSemana(){
   var T=todayStr(),m=monday(ui.date),out='<button class="btn block" data-act="review-open" style="margin-top:10px">Resumen de los últimos 7 días</button><ul class="rows" style="margin-top:10px">';
   for(var i=0;i<7;i++){
     var day=addDays(m,i),d=parse(day),future=diff(day,T)>0;
-    var dots=S.habits.map(function(h){return '<span class="md '+habitStatus(h,day).replace('empty','pend').replace('rest','pend')+'"></span>';}).join('');
-    var nt=dayTasks(day).length,nc=future?dayChoresDue(day).length:dayChoresDone(day).length;
+    var dots=!modOn('habits')?'':S.habits.map(function(h){return '<span class="md '+habitStatus(h,day).replace('empty','pend').replace('rest','pend')+'"></span>';}).join('');
+    var nt=modOn('tasks')?dayTasks(day).length:0,nc=!modOn('chores')?0:future?dayChoresDue(day).length:dayChoresDone(day).length;
     var pills='';
     if(nt)pills+='<span class="pill soon">'+nt+(nt===1?' tarea':' tareas')+'</span>';
     if(nc)pills+='<span class="pill">'+nc+(nc===1?' quehacer':' quehaceres')+'</span>';
-    out+='<li class="row"><button class="rowmain" data-act="goto-day" data-date="'+day+'"><span class="t">'+cap(DSHORT[d.getDay()])+' '+d.getDate()+(day===T?' · hoy':'')+'</span><span class="sub">'+(dots||'Sin hábitos')+'</span></button>'+pills+'</li>';
+    out+='<li class="row"><button class="rowmain" data-act="goto-day" data-date="'+day+'"><span class="t">'+cap(DSHORT[d.getDay()])+' '+d.getDate()+(day===T?' · hoy':'')+'</span><span class="sub">'+(modOn('habits')?(dots||'Sin hábitos'):'')+'</span></button>'+pills+'</li>';
   }
   out+='</ul>';
   out+=doneSummaryHtml(doneRange(m,addDays(m,6)),'Lo hecho esta semana');
@@ -3093,7 +3186,7 @@ function viewSemana(){
   out+='<section class="sect"><h2>Anclas de la semana</h2>'+(wa.length?'<ul class="rows">'+wa.map(function(a){return anchorRow(a,T);}).join('')+'</ul>':'<p class="empty">Lo que quieres que pase esta semana. Pon las que necesites, con día o sin él.</p>')+anchorForm(m,true)+'</section>';
   var wb=[0,1,2,3,4,5,6].map(function(i){return addDays(m,i);}).filter(function(d){return S.best&&S.best[d];});
   if(wb.length)out+='<section class="sect"><h2>Lo mejor de la semana</h2><ul class="rows">'+wb.map(function(d){return '<li class="row"><span class="rowmain"><span class="t">'+esc(S.best[d])+'</span><span class="sub">'+fmtShort(d)+'</span></span></li>';}).join('')+'</ul></section>';
-  out+='<p class="note legend">Cada círculo es un hábito: verde si está al día, rojo si te pasaste del límite o hubo recaída, vacío si no se hizo. Toca un día para verlo o corregirlo.</p>';
+  if(modOn('habits'))out+='<p class="note legend">Cada círculo es un hábito: verde si está al día, rojo si te pasaste del límite o hubo recaída, vacío si no se hizo. Toca un día para verlo o corregirlo.</p>';
   return out;
 }
 function hMark(h,day){
@@ -3155,8 +3248,9 @@ function hMonthBox(h,first){
 function tCount(day){var n=S.tasks.filter(function(t){return t.done&&t.doneAt===day;}).length;return n?'<i class="hm done">'+n+'</i>':'';}
 function viewMes(){
   var T=todayStr(),d=parse(ui.date),first=ymd(new Date(d.getFullYear(),d.getMonth(),1)),gs=monday(first);
+  if(!modOn('habits')&&ui.mhab&&ui.mhab!=='__t')ui.mhab='';if(!modOn('tasks')&&ui.mhab==='__t')ui.mhab='';
   var tf=ui.mhab==='__t',hf=ui.mhab&&!tf?S.habits.filter(function(x){return x.id===ui.mhab;})[0]:null;if(ui.mhab&&!tf&&!hf)ui.mhab='';
-  var out='<div class="chips" role="group" aria-label="Qué ver en el mes"><button class="chip" data-act="mhab" data-id="" aria-pressed="'+(!hf&&!tf)+'">Todos</button>'+S.habits.map(function(x){return '<button class="chip" data-act="mhab" data-id="'+x.id+'" aria-pressed="'+(hf&&hf.id===x.id?'true':'false')+'">'+esc(x.name)+'</button>';}).join('')+'<button class="chip" data-act="mhab" data-id="__t" aria-pressed="'+tf+'">Tareas</button></div>';
+  var out=(modOn('habits')||modOn('tasks'))?'<div class="chips" role="group" aria-label="Qué ver en el mes"><button class="chip" data-act="mhab" data-id="" aria-pressed="'+(!hf&&!tf)+'">Todos</button>'+(modOn('habits')?S.habits:[]).map(function(x){return '<button class="chip" data-act="mhab" data-id="'+x.id+'" aria-pressed="'+(hf&&hf.id===x.id?'true':'false')+'">'+esc(x.name)+'</button>';}).join('')+''+(modOn('tasks')?'<button class="chip" data-act="mhab" data-id="__t" aria-pressed="'+tf+'">Tareas</button>':'')+'</div>':'';
   if(hf)out+=hMonthBox(hf,first);
   var mlast=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));
   if(tf){var mi=doneRange(first,mlast),pm=addMonths(first,-1).slice(0,7)+'-01',pi=doneRange(pm,ymd(new Date(parse(pm).getFullYear(),parse(pm).getMonth()+1,0))).filter(function(i){return i.k==='t';});
@@ -3166,19 +3260,21 @@ function viewMes(){
   var off=(parse(first).getDay()+6)%7,dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),total=Math.ceil((off+dim)/7)*7;
   for(var i=0;i<total;i++){
     var day=addDays(gs,i),inMonth=day.slice(0,7)===first.slice(0,7);
-    var act=dayTasks(day).length+dayChoresDone(day).length+(diff(day,T)>0?dayChoresDue(day).length:0)>0;
+    var act=(modOn('tasks')?dayTasks(day).length:0)+(modOn('chores')?dayChoresDone(day).length+(diff(day,T)>0?dayChoresDue(day).length:0):0)>0;
     out+='<button class="cell'+(inMonth?'':' out')+(day===T?' today':'')+(day===ui.date?' sel':'')+'" data-act="goto-day" data-date="'+day+'" aria-label="'+fmtDate(day)+'"><span>'+parse(day).getDate()+'</span><span class="mk">'+(hf?hMark(hf,day):tf?tCount(day):'<i class="'+daySummary(day)+'"></i><i class="'+(act?'acc':'')+'"></i>')+'</span></button>';
   }
-  out+='</div><p class="note legend">'+(tf?'El número es cuántas tareas hiciste ese día. Toca un día para abrirlo.':hf?(hf.type==='do'?'Círculo lleno: lo hiciste. Círculo vacío: día sin hacer (el descanso también cuenta).':hf.type==='reduce'?'Verde fuerte: día a cero. Verde claro con número: dentro del límite. Rojo: te pasaste.':'Verde: día limpio. Rojo: recaída.')+' Toca un día para abrirlo.':'Punto izquierdo: hábitos (verde todos al día, ámbar parcial, rojo exceso o recaída). Punto derecho: hay tareas o quehaceres ese día. Toca un día para abrirlo.')+'</p>';
+  out+='</div><p class="note legend">'+(tf?'El número es cuántas tareas hiciste ese día. Toca un día para abrirlo.':hf?(hf.type==='do'?'Círculo lleno: lo hiciste. Círculo vacío: día sin hacer (el descanso también cuenta).':hf.type==='reduce'?'Verde fuerte: día a cero. Verde claro con número: dentro del límite. Rojo: te pasaste.':'Verde: día limpio. Rojo: recaída.')+' Toca un día para abrirlo.':''+(modOn('habits')?'Punto izquierdo: hábitos (verde todos al día, ámbar parcial, rojo exceso o recaída). ':'')+(modOn('tasks')||modOn('chores')?'Punto derecho: hay tareas o quehaceres ese día. ':'')+'Toca un día para abrirlo.')+'</p>';
   return out;
 }
 
 function viewTareas(){
+  if(ui.taskTab==='tareas'&&!modOn('tasks'))ui.taskTab='quehaceres';
+  if(ui.taskTab==='quehaceres'&&!modOn('chores'))ui.taskTab='tareas';
   if(ui.dhist)return viewDoneHist();
   var btnH=doneItems().length?'<button class="btn block" data-act="dh-open" style="margin-top:10px">Ver todo lo hecho</button>':'';
-  var out='<div class="seg" role="group" aria-label="Vista">'+
+  var out=(modOn('tasks')&&modOn('chores'))?'<div class="seg" role="group" aria-label="Vista">'+
     '<button data-act="subtab" data-sub="tareas" aria-pressed="'+(ui.taskTab==='tareas')+'">Tareas</button>'+
-    '<button data-act="subtab" data-sub="quehaceres" aria-pressed="'+(ui.taskTab==='quehaceres')+'">Quehaceres</button></div>';
+    '<button data-act="subtab" data-sub="quehaceres" aria-pressed="'+(ui.taskTab==='quehaceres')+'">Quehaceres</button></div>':'';
   if(ui.taskTab==='tareas'){
     out+='<form class="addform" data-form="task-add"><input id="new-task" placeholder="Nueva tarea" required autocomplete="off">'+
       '<div class="addopts"><input id="new-task-due" type="date" aria-label="Fecha (opcional)"><button class="btn primary" type="submit">Añadir</button></div></form>';
@@ -3199,7 +3295,8 @@ function viewTareas(){
 }
 
 function viewComprasTab(){
-  var out='<div class="seg" role="group" aria-label="Vista"><button data-act="shop-tab" data-t="listas" aria-pressed="'+(ui.shopTab!=='meal')+'">Listas</button><button data-act="shop-tab" data-t="meal" aria-pressed="'+(ui.shopTab==='meal')+'">Meal prep</button></div>';
+  if(!modOn('meal'))ui.shopTab='listas';
+  var out=!modOn('meal')?'':'<div class="seg" role="group" aria-label="Vista"><button data-act="shop-tab" data-t="listas" aria-pressed="'+(ui.shopTab!=='meal')+'">Listas</button><button data-act="shop-tab" data-t="meal" aria-pressed="'+(ui.shopTab==='meal')+'">Meal prep</button></div>';
   return out+(ui.shopTab==='meal'?viewMeal():viewCompras());
 }
 /* ===== Meal prep ===== */
@@ -3460,6 +3557,7 @@ function viewMas(){
   if(!DEMO)out+='<section class="sect"><h2>Empezar de cero</h2><p class="note">Borra <b>todo</b>: hábitos, tareas, listas, finanzas, metas y meal prep. Si solo quieres quitar los ejemplos, usa «Datos de ejemplo». Descarga antes una copia.</p>';
   if(!DEMO)out+='<button class="btn danger block" data-act="reset">'+(ui.confirm==='reset'?'Se borra todo. Pulsa otra vez':'Borrar todo y empezar de cero')+'</button></section>';
   out+='<section class="sect"><h2>Espacio</h2><p class="note">Usas '+(used/1e6).toFixed(2).replace('.',',')+' MB de unos 5 MB disponibles ('+pct+' %).'+(pct>=70?' <b class="warnt">Se está llenando: avísame para pasar a un almacenamiento más grande.</b>':'')+'</p><span class="bar'+(pct>=90?' over':pct>=70?' warn':'')+'"><i style="width:'+Math.max(pct,2)+'%"></i></span></section>';
+  out+=viewModulos();
   out+='<section class="sect"><h2>Periodos especiales</h2><p class="note">Para vacaciones o días libres: eliges qué avisos se apagan y qué sigue igual. No borra ni cambia datos.</p>';
   var PL=(S.periods||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;}),T0=todayStr();
   out+=PL.length?'<ul class="rows">'+PL.map(function(p){var st=T0<p.from?'Próximo':(T0>p.to?'Terminado':'En curso');return '<li class="row"><button class="rowmain" data-act="period-edit" data-id="'+p.id+'"><span class="t">'+esc(p.name||'Periodo especial')+'</span><span class="sub">'+fmtShort(p.from)+' – '+fmtShort(p.to)+'</span></button><span class="pill'+(st==='En curso'?' good':'')+'">'+st+'</span></li>';}).join('')+'</ul>':'<p class="empty">Aún no hay ninguno.</p>';
@@ -3506,11 +3604,13 @@ function navInit(){
 }
 var wideMQ=window.matchMedia?window.matchMedia('(min-width:1024px)'):{matches:false};
 function dockOn(){return !!wideMQ.matches&&ui.tab==='fin'&&(ui.ftab==='mov'||ui.ftab==='cola')&&!news;}
-function dockSync(){document.body.classList.toggle('dock',dockOn());}
+function twoOn(){return !!wideMQ.matches&&ui.tab==='fin'&&['pres','metas','cuentas','hist','goal','conc'].indexOf(ui.ftab)>=0;}
+function dockSync(){document.body.classList.toggle('dock',dockOn());document.body.classList.toggle('pane2',twoOn());}
 if(wideMQ.addEventListener)wideMQ.addEventListener('change',function(){render();});
 function render(){
   FC={};HS={};RD=null;
   var keep=elMain.scrollTop;
+  if(!tabOn(ui.tab))ui.tab='hoy';
   var title=TITLES[ui.tab];
   if(ui.tab==='hoy'){title=ui.view==='semana'?'Semana':ui.view==='mes'?'Mes':(ui.date===todayStr()?'Hoy':'Otro día');}
   elHead.innerHTML='<p class="eyebrow">'+(ui.tab==='hoy'?fmtDate(todayStr()):'Mi Día')+(DEMO?' <span class="demotag">DEMO</span>':'')+'</p><h1>'+title+'</h1>';
@@ -3521,7 +3621,8 @@ function render(){
   if(ui.msg)top+='<div class="toast" role="status"><span>'+esc(ui.msg)+'</span><button data-act="toast-x" aria-label="Cerrar aviso">OK</button></div>';
   elMain.innerHTML=top+VIEWS[ui.tab]();
   elMain.scrollTop=keep;
-  elNav.innerHTML=Object.keys(TITLES).map(function(k){
+  var navKeys=Object.keys(TITLES).filter(tabOn);elNav.style.gridTemplateColumns='repeat('+navKeys.length+',1fr)';
+  elNav.innerHTML=navKeys.map(function(k){
     return '<button data-act="tab" data-tab="'+k+'"'+(k===ui.tab?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'+TITLES[k]+'</button>';
   }).join('');
   window.__render=render;
@@ -3558,7 +3659,7 @@ function renderSheet(){
     return;
   }
   dockSync();
-  if(!c){if(dockOn()){elSheet.hidden=false;elSheet.innerHTML='<div class="sheet ph" role="complementary" aria-label="Detalle"><p class="note">'+(ui.ftab==='cola'?'Elige un movimiento para clasificarlo aquí.':'Elige un movimiento para ver y editar su detalle aquí.')+'</p></div>';}else{elSheet.innerHTML='';elSheet.hidden=true;}return;}
+  if(!c){if(dockOn()){elSheet.hidden=false;var qgp=ui.ftab==='cola'&&ui.qg?queueGroups().filter(function(g){return g.key===ui.qg;})[0]:null;elSheet.innerHTML=qgp?'<div class="sheet ph pl" role="complementary" aria-label="Movimientos del grupo"><h2>'+esc(disp(qgp.key)||'Sin nombre')+'</h2><p class="note" style="margin:0">'+qgp.items.length+(qgp.items.length===1?' movimiento':' movimientos')+' · '+money(qgp.total)+'. Toca uno para editarlo o clasificarlo solo a él.</p><ul class="rows">'+qgp.items.slice().sort(function(a,b){return a.dv<b.dv?1:-1;}).slice(0,80).map(function(t){return '<li class="row"><button class="rowmain" data-act="tx-edit" data-id="'+t.id+'"><span class="t">'+esc(txTitle(t))+'</span><span class="sub">'+fmtShort(t.dv)+' · '+esc(accName(t.acc))+'</span></button><span class="amt '+(t.a<0?'neg':'pos')+'">'+money(t.a)+'</span></li>';}).join('')+'</ul></div>':'<div class="sheet ph" role="complementary" aria-label="Detalle"><p class="note">'+(ui.ftab==='cola'?'Pulsa «Ver en el panel» en un grupo para ver sus movimientos aquí, o elige un movimiento para clasificarlo.':'Elige un movimiento para ver y editar su detalle aquí.')+'</p></div>';}else{elSheet.innerHTML='';elSheet.hidden=true;}return;}
   elSheet.hidden=false;
   var fields=c.fieldsFn(c.values);
   c.fields=fields;
@@ -3566,7 +3667,7 @@ function renderSheet(){
     '<form class="sheet" data-form="sheet" role="dialog" aria-modal="true" aria-label="'+esc(c.title)+'"><h2>'+esc(c.title)+'</h2>'+
     fields.map(fieldHtml).join('')+'<datalist id="ingnames">'+(S.meal?S.meal.ings.map(function(i){return '<option value="'+esc(i.name)+'">';}).join(''):'')+'</datalist>'+(c.note?'<p class="note">'+esc(c.note)+'</p>':'')+(c.error?'<p class="note warnt" role="alert"><b>'+esc(c.error)+'</b></p>':'')+
     '<div class="sheet-actions">'+(c.onDelete?'<button type="button" class="btn danger" data-act="sheet-delete">'+(ui.sheetDel?'¿Seguro? Eliminar':'Eliminar')+'</button>':'')+
-    '<span class="sp"></span><button type="button" class="btn" data-act="sheet-close">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form>';
+    '<span class="sp"></span>'+(c.noCancel?'':'<button type="button" class="btn" data-act="sheet-close">Cancelar</button>')+'<button type="submit" class="btn primary">'+esc(c.okLabel||'Guardar')+'</button></div></form>';
 }
 function collect(){
   var vals={};
@@ -3766,6 +3867,9 @@ function act(a,ds){
     case 'goto-day-id':closeSheet();act('goto-day',{date:ds.id});return;
     case 'go':ui.tab=ds.tab;if(ds.sub)ui.taskTab=ds.sub;ui.confirm='';break;
     case 'subtab':ui.taskTab=ds.sub;break;
+    case 'mod-toggle':{var mk=ds.id,wasOn=modOn(mk),tn=modSet(mk,!wasOn);if(tn.length){ui.msg=ui.msg||'';render();openTutorial(tn);return;}break;}
+    case 'mod-pick':{var pv=ui.sheet.values;pv[ds.id]=!pv[ds.id];renderSheet();return;}
+    case 'q-focus':ui.qg=ds.key;break;
     case 'dh-open':ui.dhist={f:'',n:3};ui.dq='';elMain.scrollTop=0;break;
     case 'dh-f':ui.dhist.f=ds.id||'';break;
     case 'dh-more':ui.dhist.n=(ui.dhist.n||3)+3;break;
@@ -3823,7 +3927,7 @@ function act(a,ds){
     case 'ing-edit':openIngSheet(ingOf(ds.id));return;
     case 'meal-log':var ml=logOn(ds.d,ds.t);if(ml){S.meal.logs=S.meal.logs.filter(function(l){return l!==ml;});}else{var bb=activeBatch(ds.t);if(bb)S.meal.logs.push({id:uid(),date:ds.d,batch:bb.id});}save();break;
     case 'go-metas':ui.tab='fin';ui.ftab='metas';break;
-    case 'goal-open':ui.goal=ds.id;ui.ftab='goal';ui.confirm='';elMain.scrollTop=0;break;
+    case 'goal-open':ui.goal=ds.id;ui.ftab='goal';ui.confirm='';if(!wideMQ.matches)elMain.scrollTop=0;break;
     case 'goal-back':ui.ftab='metas';ui.confirm='';break;
     case 'goal-new-menu':ui.goalMenu=!ui.goalMenu;break;
     case 'goal-new':openGoalSheet(null,ds.t);return;
@@ -3844,7 +3948,7 @@ function act(a,ds){
     case 'news-ok':news=null;S.seenV=APP_VERSION;save();renderSheet();return;
     case 'news-all':news=CHANGES.slice();renderSheet();return;
     case 'list-share':shareList(ds.id,ds.all==='1');return;
-    case 'hist':var hp=String(ds.id).split('||');closeSheet();ui.hist={cat:hp[0],sub:hp[1]||'',back:ui.ftab==='hist'?(ui.hist&&ui.hist.back)||'resumen':ui.ftab};ui.tab='fin';ui.ftab='hist';elMain.scrollTop=0;break;
+    case 'hist':var hp=String(ds.id).split('||');closeSheet();ui.hist={cat:hp[0],sub:hp[1]||'',back:ui.ftab==='hist'?(ui.hist&&ui.hist.back)||'resumen':ui.ftab};ui.tab='fin';ui.ftab='hist';if(!wideMQ.matches)elMain.scrollTop=0;break;
     case 'hist-back':ui.ftab=(ui.hist&&ui.hist.back)||'resumen';break;
     case 'hist-month':ui.ftab='mov';ui.fall=false;ui.sel=null;ui.fmonth=ds.m;ui.fday='';ui.fq='';ui.fcat={cat:ui.hist.cat,sub:ui.hist.sub};elMain.scrollTop=0;break;
     case 'imp-view':{var ir=(ui.importResults||[])[+ds.i];if(ir){var ia=impAutoIds(ir);ui.fimp={ids:ia.ids,label:ia.n+' clasificados o emparejados automáticamente en la importación de '+(ir.file||'archivo')+'.'};ui.tab='fin';ui.ftab='mov';ui.fall=true;ui.fday='';ui.fq='';ui.fcat=null;ui.facc='';ui.fkind='';ui.fmin='';ui.fmax='';ui.sel=null;elMain.scrollTop=0;render();elMain.scrollTop=0;return;}break;}
@@ -4109,7 +4213,7 @@ ui.draftOffer=draftLoad();
 var monthly=runMonthly();if(monthly.length){var mt=monthly.filter(function(x){return x.tot>0;});if(mt.length)ui.msg='Reparto automático de '+monthName(mt[mt.length-1].m)+' hecho: revísalo en Finanzas › Metas.';}
 render();
 navInit();
-if(news)renderSheet();
+if(news)renderSheet();else if(S.prefs.firstRun&&!DEMO)openModulePicker();
 })();
 </script>
 <script>

@@ -45,9 +45,11 @@ Hoy (día/semana/mes), tareas, metas de ahorro con sobres, meal prep, quehaceres
 | 7e | Reglas con números en el texto del banco (no fallan en silencio) | Hecho (2026.12.02.6, sin subir) |
 | 7f | Hábitos: mes filtrado por hábito, con resumen, rachas y comparación con el mes anterior; botón «Ver mes» en cada hábito | Hecho (2026.12.03, sin subir) |
 | 7g | Dividir un gasto en varias líneas al apuntarlo (sin esperar al banco) | Hecho (2026.12.05, sin subir) |
+| 7h | «Volver» fijo en las pantallas de detalle y tecla Esc (mejora para PC) | Hecho (2026.12.08, sin subir) |
 | 8a | Planificador, fase 1: periodo especial con avisos a elegir, anclas de la semana, «lo mejor de hoy» y repaso de la semana y del periodo (ver diseño abajo) | Hecho (2026.12.04, sin subir) |
 | 8b | Planificador, fase 2: reparto de quehaceres, hábitos y «quiero hacer» por días y franjas, con la carga de cada día, y propuesta automática que se acepta o se ajusta | Idea (después de 8a y 6b) |
 | 9 | Según necesidad: IndexedDB cuando el espacio lo pida, copias cifradas con contraseña | Pendiente |
+| 11 | Diseño para PC (uso semanal en Finanzas): menú a la izquierda y dos paneles. Parejas decididas: Movimientos (lista + detalle), Por clasificar (grupos + movimientos), Conciliar (apuntados + candidatos), Presupuestos (categorías + historial), Cuentas e importar (cuentas + resultado), Metas (lista + detalle). Hoy, Tareas, Compras y Hábitos: una columna ancha. Orden: barra lateral + Movimientos y Por clasificar, después Conciliar y Presupuestos | Decidido, sin prioridad aún |
 | 10 | Avisos en el móvil (Android, Capacitor): ver diseño abajo | Decidido, sin prioridad aún (después de 8a y 6b) |
 
 ## Dependencias entre módulos

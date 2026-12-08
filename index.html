@@ -150,6 +150,7 @@ ul.rows{list-style:none;margin:0;padding:0;background:var(--surface);border:1px 
 .seg button{padding:8px;text-align:center;border-radius:8px;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
 .addform{display:grid;gap:8px;margin:10px 0 6px}
+.backbar{position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0 8px}
 .addopts{display:grid;grid-template-columns:1fr auto;gap:8px}.addopts.three{grid-template-columns:1fr auto auto}.addopts.three select{max-width:7.5rem}
 label{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
 input,select,textarea{padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:400;font-size:1rem;width:100%;min-width:0}
@@ -260,8 +261,9 @@ function num(x){return String(Math.round(x*10)/10).replace('.',',');}
 /* ---------- Datos ---------- */
 var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
-var APP_VERSION='2026.12.05';
+var APP_VERSION='2026.12.08';
 var CHANGES=[
+  {v:'2026.12.08',items:['El botón «Volver» ahora se queda fijo arriba mientras te desplazas por las pantallas de detalle (metas, recetas, historial, resumen, conciliar…), así no hace falta subir ni usar el botón atrás del navegador. En Movimientos, al ver un día, una categoría o «todos los meses» aparece también «Volver».','En el ordenador, la tecla Esc cierra la hoja abierta o, si no hay ninguna, vuelve de la pantalla de detalle.']},
   {v:'2026.12.05',items:['Apuntar un gasto: nuevo botón «Dividir en varias líneas». Pones el importe, lo pulsas y repartes el gasto por categorías al momento, sin esperar al banco. Al unirse con el movimiento del extracto, este recibe las líneas (si el importe del banco difiere un poco, se reparten en proporción y cuadra). Cuentan en tus presupuestos desde el primer momento.']},
   {v:'2026.12.04.1',items:['Mes por hábito: en los hábitos de «hacer» ahora aparece primero «Esta semana: 2 de 4 · faltan 2», contando los días de la semana aunque sean del mes anterior. La línea del mes se aclara («1 día este mes, 4 días contados»).']},
   {v:'2026.12.04',items:['Planificador (fase 1). Periodo especial: en Más › Periodos especiales creas unas vacaciones o días libres (en casa, fuera de la ciudad o personalizado) y eliges qué se apaga: avisos de tareas vencidas, hábitos (en pausa, sin fallos ni rachas rotas), quehaceres (en pausa, sin acumular atraso), meal prep, resumen semanal, copia de seguridad y avisos de dinero. Los avisos de fijos y de dinero siguen encendidos salvo que los apagues tú. En Hoy sale un aviso con el día del periodo.','Anclas: lo que quieres que pase esta semana. Sin límite, con día o sin él. Aparecen en Hoy y en Semana; las que no hiciste se pueden traer a la semana actual o descartar.','Lo mejor de hoy: una frase opcional al día. Al terminar un periodo o una semana ves un repaso con tus frases y tus anclas.']},
@@ -743,7 +745,7 @@ function deleteTx(id){
   S.fin.txns=S.fin.txns.filter(function(x){return x!==t;});
 }
 function viewDups(){
-  var gs=dupGroups(),out='<div><button class="btn small" data-act="ftab" data-t="cuentas">‹ Cuentas</button></div><section class="sect"><h2>Posibles duplicados ('+gs.length+')</h2>';
+  var gs=dupGroups(),out='<div class="backbar"><button class="btn small" data-act="ftab" data-t="cuentas">‹ Cuentas</button></div><section class="sect"><h2>Posibles duplicados ('+gs.length+')</h2>';
   out+='<p class="note">Movimientos de la misma cuenta con el mismo día valor, importe y texto. Pueden ser duplicados de descargas que se solapan, o compras repetidas reales (dos cafés iguales el mismo día). Si son reales, pulsa «Son distintos».</p>';
   if(!gs.length)return out+'<p class="empty">No hay posibles duplicados.</p></section>';
   out+=gs.map(function(g){var key=g.map(function(t){return t.id;}).sort().join(',');
@@ -825,7 +827,7 @@ function openQuickSheet(p){
     onDelete:isNew?null:function(){S.fin.pend=S.fin.pend.filter(function(x){return x!==p;});}});
 }
 function viewConc(){
-  var ps=(S.fin.pend||[]).slice().sort(function(a,b){return a.date<b.date?-1:1;}),out='<div><button class="btn small" data-act="ftab" data-t="mov">‹ Movimientos</button></div><section class="sect"><h2>Gastos apuntados ('+ps.length+')</h2>';
+  var ps=(S.fin.pend||[]).slice().sort(function(a,b){return a.date<b.date?-1:1;}),out='<div class="backbar"><button class="btn small" data-act="ftab" data-t="mov">‹ Movimientos</button></div><section class="sect"><h2>Gastos apuntados ('+ps.length+')</h2>';
   out+='<p class="note">Une cada gasto que apuntaste con su movimiento del banco. La app busca el mismo importe (o parecido, por las retenciones) desde 1 día antes hasta 5 días después.</p>';
   if(!ps.length)return out+'<p class="empty">No tienes gastos apuntados pendientes.</p></section>';
   out+=ps.map(function(p){
@@ -1354,7 +1356,7 @@ function goalTemplates(){
     .map(function(x){return '<button class="btn block" style="text-align:left;display:grid;gap:2px" data-act="goal-new" data-t="'+x[0]+'"><b>'+x[1]+'</b><span class="note" style="margin:0">'+x[2]+'</span></button>';}).join('')+'</div></section>';
 }
 function viewGoal(g){
-  var bal=goalBal(g.id),avg=avgSaving(),st=goalStatus(g,avg),T=todayStr(),out='<div><button class="btn small" data-act="goal-back">‹ Metas</button></div>';
+  var bal=goalBal(g.id),avg=avgSaving(),st=goalStatus(g,avg),T=todayStr(),out='<div class="backbar"><button class="btn small" data-act="goal-back">‹ Metas</button></div>';
   out+='<h2 style="margin:8px 0 2px">'+esc(g.name)+'</h2>'+(g.note?'<p class="note" style="margin:0">'+esc(g.note)+'</p>':'');
   out+='<div class="tiles"><div class="tile"><span>En el sobre</span><b>'+money(bal)+'</b></div><div class="tile"><span>Objetivo</span><b>'+money(g.target)+'</b>'+(g.min?'<span class="note" style="margin:0">mínimo '+money(g.min)+'</span>':'')+'</div><div class="tile"><span>Reparto</span><b>'+(g.pct||0)+' %</b></div><div class="tile"><span>'+(st.need?'Aparta al mes':'Te falta')+'</span><b>'+money(st.need||Math.max(0,g.target-bal))+'</b></div></div>';
   out+='<p class="note"><span class="'+st.cls+'">'+esc(st.txt)+'</span>'+(st.proj!=null?' · al ritmo actual tendrías '+money(st.proj)+' en '+monthName(g.due)+'.':'')+'</p>';
@@ -1392,7 +1394,7 @@ function viewGoal(g){
 }
 function viewGoalsArch(){
   var a=S.fin.goals.filter(function(g){return g.arch;});
-  return '<div><button class="btn small" data-act="goal-back">‹ Metas</button></div><section class="sect"><h2>Metas archivadas</h2>'+(a.length?'<ul class="rows">'+a.map(function(g){return '<li class="row"><button class="rowmain" data-act="goal-open" data-id="'+g.id+'"><span class="t">'+esc(g.name)+'</span><span class="sub">Objetivo '+money(g.target)+(g.type==='viaje'?' · gastado '+money(tripReal(g).tot):'')+'</span></button><button class="btn small" data-act="goal-unarch" data-id="'+g.id+'">Reactivar</button></li>';}).join('')+'</ul>':'<p class="empty">No hay metas archivadas.</p>')+'</section>';
+  return '<div class="backbar"><button class="btn small" data-act="goal-back">‹ Metas</button></div><section class="sect"><h2>Metas archivadas</h2>'+(a.length?'<ul class="rows">'+a.map(function(g){return '<li class="row"><button class="rowmain" data-act="goal-open" data-id="'+g.id+'"><span class="t">'+esc(g.name)+'</span><span class="sub">Objetivo '+money(g.target)+(g.type==='viaje'?' · gastado '+money(tripReal(g).tot):'')+'</span></button><button class="btn small" data-act="goal-unarch" data-id="'+g.id+'">Reactivar</button></li>';}).join('')+'</ul>':'<p class="empty">No hay metas archivadas.</p>')+'</section>';
 }
 function openGoalSheet(g,type){
   var isNew=!g;type=g?g.type:type;
@@ -1472,7 +1474,7 @@ function viewFinHist(){
   var full=ms.filter(function(m){return m<todayStr().slice(0,7);}),fv=full.map(function(m){return d.by[m]||0;});
   var avg=fv.length?fv.reduce(function(a,b){return a+b;},0)/fv.length:0,mx=Math.max.apply(null,vals.concat([0])),mn=fv.length?Math.min.apply(null,fv):0;
   var bud=!h.sub&&S.fin.budgets[h.cat]>0?S.fin.budgets[h.cat]:0,top=Math.max(mx,bud)||1;
-  var out='<div class="dbar"><button class="btn small" data-act="hist-back">‹ Volver</button></div>';
+  var out='<div class="dbar backbar"><button class="btn small" data-act="hist-back">‹ Volver</button></div>';
   out+='<h2 style="margin:6px 0 2px">'+esc(h.cat)+(h.sub?' › '+esc(h.sub):'')+'</h2><p class="note" style="margin:0 0 8px">Últimos 12 meses'+(c&&c.kind==='gasto'?' · solo tu parte de lo compartido':'')+'</p>';
   if(c&&c.subs.length){
     var withData=c.subs.filter(function(sb){var x=histData(h.cat,sb.n);return Object.keys(x.by).length;});
@@ -2362,7 +2364,8 @@ function viewFinMov(){
   if(ui.fday&&ui.fday.slice(0,7)!==ui.fmonth)ui.fday='';
   if(ui.fall&&!ui.fcat&&!ui.fq&&!ui.fimp)ui.fall=false;
   var list=movList();
-  var out=ui.fall?'':monthBar();
+  var out=(ui.fcat||ui.fday||ui.fall)?'<div class="backbar"><button class="btn small" data-act="nav-back">‹ Volver</button></div>':'';
+  out+=ui.fall?'':monthBar();
   out+='<div class="addform"><input id="fq" type="search" placeholder="Buscar comercio, categoría, nota o contacto" value="'+esc(ui.fq||'')+'" autocomplete="off">'+
     (F.accounts.length>1?'<select id="fa" aria-label="Cuenta"><option value="">Todas las cuentas</option>'+F.accounts.map(function(a){return '<option value="'+a.id+'"'+(ui.facc===a.id?' selected':'')+'>'+esc(a.name)+'</option>';}).join('')+'</select>':'')+'</div>';
   out+='<div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;margin:0 0 6px"><select id="fk" aria-label="Tipo"><option value="">Todos</option><option value="out"'+(ui.fkind==='out'?' selected':'')+'>Gastos</option><option value="in"'+(ui.fkind==='in'?' selected':'')+'>Ingresos</option></select>'+
@@ -2809,7 +2812,7 @@ function spendResid(from,to){
 }
 function viewReview(){
   var T=todayStr(),b=addDays(T,-1),a=addDays(b,-6),pb=addDays(a,-1),pa=addDays(pb,-6);
-  var out='<div><button class="btn small" data-act="review-close">‹ Hoy</button></div><h2 style="margin:8px 0 2px">Tu semana</h2><p class="note" style="margin:0">Del '+fmtShort(a)+' al '+fmtShort(b)+'. Los fallos son datos: sirven para ajustar, no para juzgarte.</p>';
+  var out='<div class="backbar"><button class="btn small" data-act="review-close">‹ Hoy</button></div><h2 style="margin:8px 0 2px">Tu semana</h2><p class="note" style="margin:0">Del '+fmtShort(a)+' al '+fmtShort(b)+'. Los fallos son datos: sirven para ajustar, no para juzgarte.</p>';
   if(S.habits.length){
     out+='<section class="sect"><h2>Hábitos</h2><ul class="rows">'+S.habits.map(function(h){
       var cur=habitWeekLine(h,a,b),prv=habitWeekLine(h,pa,pb),tr='';
@@ -2923,7 +2926,7 @@ function bestSection(date){
 function viewPeriodReview(id){
   var p=find(S.periods,id);if(!p){ui.prev='';return '';}
   var T=todayStr(),end=diff(p.to,T)>0?T:p.to,n=diff(p.to,p.from)+1,k=Math.max(0,Math.min(n,diff(T,p.from)+1));
-  var out='<div><button class="btn small" data-act="prev-close">‹ Hoy</button></div><h2 style="margin:8px 0 2px">'+esc(p.name||'Periodo especial')+'</h2><p class="note" style="margin:0">Del '+fmtShort(p.from)+' al '+fmtShort(p.to)+' · '+(k>=n?n+' días':'día '+k+' de '+n)+'.</p>';
+  var out='<div class="backbar"><button class="btn small" data-act="prev-close">‹ Hoy</button></div><h2 style="margin:8px 0 2px">'+esc(p.name||'Periodo especial')+'</h2><p class="note" style="margin:0">Del '+fmtShort(p.from)+' al '+fmtShort(p.to)+' · '+(k>=n?n+' días':'día '+k+' de '+n)+'.</p>';
   var ds=[];for(var i=0;diff(end,addDays(p.from,i))>=0;i++)ds.push(addDays(p.from,i));
   var bests=ds.filter(function(d){return S.best&&S.best[d];});
   out+='<section class="sect"><h2>Lo mejor de cada día</h2>'+(bests.length?'<ul class="rows">'+bests.map(function(d){return '<li class="row"><span class="rowmain"><span class="t">'+esc(S.best[d])+'</span><span class="sub">'+fmtShort(d)+'</span></span></li>';}).join('')+'</ul>':'<p class="empty">Aún no hay frases. Puedes añadirlas desde Hoy.</p>')+'</section>';
@@ -3178,7 +3181,7 @@ function viewMeal(){
   return out;
 }
 function viewRecipe(r){
-  var c=recipeCost(r),cfg={ref:refOf(mealOf(r)),target:targetOf(mealOf(r))},out='<div><button class="btn small" data-act="recipe-back">‹ Meal prep</button></div>';
+  var c=recipeCost(r),cfg={ref:refOf(mealOf(r)),target:targetOf(mealOf(r))},out='<div class="backbar"><button class="btn small" data-act="recipe-back">‹ Meal prep</button></div>';
   out+='<h2 style="margin:8px 0 2px">'+esc(r.name)+'</h2><p class="note" style="margin:0">'+r.servings+' raciones'+(r.mp?(mealOf(r)==='desayuno'?' · meal prep de desayuno':' · meal prep'):' · para casa (no cuenta en el ahorro)')+'</p>';
   out+='<div class="tiles"><div class="tile"><span>Coste total</span><b>'+money(c.total)+'</b></div><div class="tile"><span>Por ración</span><b class="'+(c.per<=cfg.target?'okt':'warn-t')+'">'+money(c.per)+'</b></div>'+(r.mp?'<div class="tile"><span>Ahorro por ración</span><b>'+money(cfg.ref-c.per)+'</b></div><div class="tile"><span>Ahorro de la tanda</span><b>'+money((cfg.ref-c.per)*r.servings)+'</b></div>':'')+'</div>';
   if(c.missing.length)out+='<div class="banner"><span>Sin precio: '+esc(c.missing.join(', '))+'. Añádelo en Ingredientes y precios.</span></div>';
@@ -3189,7 +3192,7 @@ function viewRecipe(r){
   return out;
 }
 function viewIngs(){
-  var m=M(),out='<div><button class="btn small" data-act="meal-sub" data-t="">‹ Meal prep</button></div><section class="sect"><h2>Ingredientes y precios</h2>';
+  var m=M(),out='<div class="backbar"><button class="btn small" data-act="meal-sub" data-t="">‹ Meal prep</button></div><section class="sect"><h2>Ingredientes y precios</h2>';
   out+='<p class="note">Cada ingrediente puede tener un precio por tienda. Las recetas usan '+({min:'el precio más barato',pref:'el de la tienda habitual de cada ingrediente (o el más barato)',last:'el último precio apuntado',store:'los precios de '+(m.cfg.store||'tu tienda')}[m.cfg.mode]||'el más barato')+'. Los precios de hace más de 3 meses se marcan para revisar.</p>';
   var old=addDays(todayStr(),-90);
   out+=m.ings.length?'<ul class="rows">'+m.ings.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(i){var up=unitPrice(i),by=latestByStore(i),n=Object.keys(by).length,stale=up&&up.p.date<old;
@@ -3756,6 +3759,7 @@ function act(a,ds){
     case 'review-open':ui.tab='hoy';ui.view='dia';ui.review=true;elMain.scrollTop=0;break;
     case 'review-close':ui.review=false;S.reviewSeen=todayStr();save();break;
     case 'task-star':var ts2=find(S.tasks,ds.id);if(ts2){if(ts2.star)delete ts2.star;else ts2.star=true;save();}break;
+    case 'nav-back':history.back();return;
     case 'quick-exp':openQuickSheet(null);return;
     case 'quick-split':
       var qp=ds.id?(S.fin.pend||[]).filter(function(x){return x.id===ds.id;})[0]:null;
@@ -3996,7 +4000,12 @@ document.addEventListener('input',function(e){
   if(e.target.id==='fmin'||e.target.id==='fmax'){ui[e.target.id]=e.target.value;ui.focus='#'+e.target.id;render();}
   if(e.target.id==='rq'){ui.rq=e.target.value;ui.focus='#rq';render();}
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ui.sheet)closeSheet();});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape')return;
+  if(ui.sheet){closeSheet();return;}
+  var tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;
+  var bb=elMain.querySelector('.backbar button');if(bb)bb.click();
+});
 
 ui.draftOffer=draftLoad();
 var monthly=runMonthly();if(monthly.length){var mt=monthly.filter(function(x){return x.tot>0;});if(mt.length)ui.msg='Reparto automático de '+monthName(mt[mt.length-1].m)+' hecho: revísalo en Finanzas › Metas.';}

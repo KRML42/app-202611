@@ -2,6 +2,13 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.08 · «Volver» fijo y tecla Esc
+
+- Clase `.backbar` (`position:sticky;top:0`) en los botones de volver de Conciliar, Duplicados, Metas (y archivadas), Historial de categoría, Receta, Ingredientes, Resumen de la semana y Repaso del periodo: ya no se pierden al desplazarse (se veía sobre todo en PC).
+- Movimientos con filtro de día, categoría o «todos los meses»: barra «Volver» (`nav-back` → `history.back()`).
+- Tecla Esc: cierra la hoja; si no hay hoja ni el foco está en un campo, pulsa el primer botón de la barra `.backbar`.
+- Prueba: `back_test.js`.
+
 ## 2026.12.05 · Dividir al apuntar un gasto
 
 - `S.fin.pend[].sp` (líneas como en los movimientos): `pendAsTx` las expone, así que `lineItems` y los presupuestos las cuentan desde el primer momento.

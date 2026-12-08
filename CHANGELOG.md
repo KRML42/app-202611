@@ -2,6 +2,19 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.05 · Dividir al apuntar un gasto
+
+- `S.fin.pend[].sp` (líneas como en los movimientos): `pendAsTx` las expone, así que `lineItems` y los presupuestos las cuentan desde el primer momento.
+- Hoja «Apuntar un gasto»: botón «Dividir en varias líneas» (abre `openSplitSheet` con el gasto aún sin guardar; se guarda al aceptar el reparto). En un gasto ya apuntado y dividido: «Editar división» y «Quitar división»; cambiar el importe exige quitar la división.
+- `applyPend` pasa las líneas al movimiento del banco; si el importe real difiere, las reparte en proporción y asigna el resto céntimo a la línea mayor.
+- La lista de gastos apuntados muestra «Dividido: …».
+- Prueba: `quicksplit_test.js`. `h6.js` exporta `reconcile` y `applyPend`.
+
+## 2026.12.04.1 · Mes por hábito: línea de la semana
+
+- `hMonthBox` (hábitos de «hacer», mes en curso): primera línea «Esta semana: X de meta · faltan N» con `weekCount` (lunes a hoy, cruza el límite de mes). La línea del mes pasa a «N días este mes (M días contados)» para no confundirla con la meta semanal.
+- Prueba: `hweek_test.js`.
+
 ## 2026.12.04 · Planificador, fase 1
 
 - Datos nuevos (entran en las copias; `normalize` los crea vacíos): `S.periods` (id, name, type, from, to, off{tasks,habits,chores,meal,review,backup,money}), `S.anchors` (id, t, week, day, done, doneAt), `S.best` (fecha → frase).

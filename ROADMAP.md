@@ -44,9 +44,11 @@ Hoy (día/semana/mes), tareas, metas de ahorro con sobres, meal prep, quehaceres
 | 7d | Uso diario: posponer quehaceres, compartido en el apunte rápido, filtro por importe, ver lo clasificado automáticamente, sugerir fijos, pendientes con prioridad primero, cerrar tandas de meal prep | Hecho (hasta 2026.12.02.5) |
 | 7e | Reglas con números en el texto del banco (no fallan en silencio) | Hecho (2026.12.02.6, sin subir) |
 | 7f | Hábitos: mes filtrado por hábito, con resumen, rachas y comparación con el mes anterior; botón «Ver mes» en cada hábito | Hecho (2026.12.03, sin subir) |
+| 7g | Dividir un gasto en varias líneas al apuntarlo (sin esperar al banco) | Hecho (2026.12.05, sin subir) |
 | 8a | Planificador, fase 1: periodo especial con avisos a elegir, anclas de la semana, «lo mejor de hoy» y repaso de la semana y del periodo (ver diseño abajo) | Hecho (2026.12.04, sin subir) |
 | 8b | Planificador, fase 2: reparto de quehaceres, hábitos y «quiero hacer» por días y franjas, con la carga de cada día, y propuesta automática que se acepta o se ajusta | Idea (después de 8a y 6b) |
 | 9 | Según necesidad: IndexedDB cuando el espacio lo pida, copias cifradas con contraseña | Pendiente |
+| 10 | Avisos en el móvil (Android, Capacitor): ver diseño abajo | Decidido, sin prioridad aún (después de 8a y 6b) |
 
 ## Dependencias entre módulos
 
@@ -102,6 +104,30 @@ Objetivo: descansar sin culpa y aun así terminar con la sensación de haber viv
 - Fijos y avisos de dinero siguen saliendo.
 - Copia y restauración con los datos nuevos.
 - Demo con datos ficticios.
+
+## Diseño de avisos en el móvil (10)
+
+Objetivo: notificaciones a la hora exacta sin perder lo de «todo en el dispositivo». No se reescribe la app (React Native descartado): se envuelve la app web actual con **Capacitor** y se usan **notificaciones locales** (las programa el propio móvil, sin servidor). Móvil del usuario: Android.
+
+**Paso 1 · Ajustes de avisos en la app** (funciona también en la web, sin avisar)
+- Tipos: fijos y pagos que vencen, quehaceres que tocan, anclas del día, resumen del día, resumen semanal.
+- Cada tipo con su hora, y encendido o apagado. Los periodos especiales apagan los tipos que tengan marcados (ya existe el interruptor por tipo).
+- Avisos a hora fija (repetición diaria): funcionan sin abrir la app. Avisos que dependen de datos: se calculan al abrir la app y se programan para los próximos días (horizonte limitado; si pasan muchos días sin abrirla pueden quedarse sin renovar).
+- Nada de esto envía datos fuera del dispositivo.
+
+**Paso 2 · Envoltorio Capacitor**
+- Plugin de notificaciones locales; permiso de notificaciones y de alarmas exactas (Android 12+: el usuario puede retirarlo; la app lo explica y lo pide).
+- La app detecta si está dentro del envoltorio; en el navegador sigue como hoy.
+- Pruebas con el móvil real: las hace el usuario con la primera versión.
+
+**Paso 3 · APK que se compila solo en GitHub**
+- Acción de GitHub que compila el APK cuando se suben cambios; el usuario lo descarga e instala (instalación directa, sin Play Store).
+- Coste: 0 €. Opcional: registro de desarrollador de Android (25 USD una vez) por la verificación que Google está introduciendo.
+- Considerar: las copias de seguridad y el almacenamiento local de la app envuelta son distintos de los de la versión web (hay que exportar e importar una vez).
+
+**Riesgos conocidos**
+- Ahorro de batería de algunos fabricantes puede retrasar avisos; se avisa en los ajustes.
+- Datos distintos entre la web y el APK: mantener una sola como principal.
 
 ## Fuera de alcance
 

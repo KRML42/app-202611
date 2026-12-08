@@ -205,6 +205,22 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .addform.inline .addopts{margin:0}
 nav{grid-template-columns:repeat(6,1fr)}
 nav button{font-size:.66rem}
+/* PC: menú a la izquierda y panel de detalle (Movimientos y Por clasificar) */
+@media (min-width:1024px){
+#app{max-width:none;display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#head{grid-column:2;grid-row:1;padding:28px 32px 4px}
+#main{grid-column:2;grid-row:2;padding:8px 32px 40px}
+#head>*,#main>*{max-width:900px;margin-left:auto!important;margin-right:auto!important}
+#nav{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:4px;padding:28px 12px;border-top:0;border-right:1px solid var(--line);align-content:start}
+#nav button{display:flex;flex-direction:row;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-size:.95rem;text-align:left}
+#nav button:hover{background:var(--surface2)}
+#nav button[aria-current="page"]{background:var(--surface2)}
+body.dock #head>*,body.dock #main>*{max-width:none;margin-left:0!important;margin-right:0!important}
+body.dock #head,body.dock #main{margin-right:440px}
+body.dock #sheet .scrim{display:none}
+body.dock #sheet .sheet{top:0;right:0;bottom:0;left:auto;width:440px;max-width:none;max-height:none;margin:0;border-radius:0;border-width:0 0 0 1px;padding:28px 22px;align-content:start}
+body.dock #sheet .sheet.ph{align-content:center;text-align:center;color:var(--muted)}
+}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .tile span{display:block;font-size:.75rem;color:var(--muted)}
@@ -263,7 +279,7 @@ var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
 var APP_VERSION='2026.12.09';
 var CHANGES=[
-  {v:'2026.12.09',items:['Nuevo «Ver todo lo hecho» en Tareas: tareas y quehaceres (como «Casa») en un solo registro, agrupado por mes y semana, con buscador y filtro por área o prioridad. Cuenta el día en que se hizo cada cosa.','En Semana, un resumen de lo hecho con las tareas por área. En Mes, el chip «Tareas» muestra cuántas hiciste cada día y el total del mes.']},
+  {v:'2026.12.09',items:['Nuevo «Ver todo lo hecho» en Tareas: tareas y quehaceres (como «Casa») en un solo registro, agrupado por mes y semana, con buscador y filtro por área o prioridad. Cuenta el día en que se hizo cada cosa.','En Semana, un resumen de lo hecho con las tareas por área. En Mes, el chip «Tareas» muestra cuántas hiciste cada día y el total del mes.','Al volver atrás desde un día, la app te deja en el mes que estabas viendo.','En el ordenador (pantalla ancha): menú a la izquierda y, en Movimientos y Por clasificar, el detalle se abre en un panel a la derecha sin tapar la lista.']},
   {v:'2026.12.08',items:['El botón «Volver» ahora se queda fijo arriba mientras te desplazas por las pantallas de detalle (metas, recetas, historial, resumen, conciliar…), así no hace falta subir ni usar el botón atrás del navegador. En Movimientos, al ver un día, una categoría o «todos los meses» aparece también «Volver».','En el ordenador, la tecla Esc cierra la hoja abierta o, si no hay ninguna, vuelve de la pantalla de detalle.']},
   {v:'2026.12.05',items:['Apuntar un gasto: nuevo botón «Dividir en varias líneas». Pones el importe, lo pulsas y repartes el gasto por categorías al momento, sin esperar al banco. Al unirse con el movimiento del extracto, este recibe las líneas (si el importe del banco difiere un poco, se reparten en proporción y cuadra). Cuentan en tus presupuestos desde el primer momento.']},
   {v:'2026.12.04.1',items:['Mes por hábito: en los hábitos de «hacer» ahora aparece primero «Esta semana: 2 de 4 · faltan 2», contando los días de la semana aunque sean del mes anterior. La línea del mes se aclara («1 día este mes, 4 días contados»).']},
@@ -3461,19 +3477,19 @@ var elHead=document.getElementById('head'),elMain=document.getElementById('main'
 
 /* Botón atrás del móvil: cada pantalla queda en el historial del navegador */
 var NAV_KEYS=['tab','ftab','goal','recipe','mealSub','shopTab','taskTab','hist','fday','fcat','fall','view','review','prev','dhist'],NAV_ALL=NAV_KEYS.concat(['fmonth','date','fhl']);
-var navLast='',navReady=false,navRestoring=false,navExitAt=0,navSheetSkip=false;
+var navLast='',navReady=false,navRestoring=false,navExitAt=0,navSheetSkip=false,navCur=null;
 function navSnap(keys){var o={};keys.forEach(function(k){o[k]=ui[k];});return o;}
 function navKey(){return JSON.stringify(navSnap(NAV_KEYS));}
 function navSync(){
   if(!navReady||navRestoring||!window.history||!history.pushState)return;
-  var k=navKey();if(k===navLast)return;
-  try{history.pushState({mi:1,s:navSnap(NAV_ALL)},'');}catch(e){}
-  navLast=k;
+  var k=navKey();if(k===navLast){navCur=navSnap(NAV_ALL);return;}
+  try{if(navCur&&history.state&&history.state.mi&&!history.state.root)history.replaceState({mi:1,s:navCur},'');history.pushState({mi:1,s:navSnap(NAV_ALL)},'');}catch(e){}
+  navLast=k;navCur=navSnap(NAV_ALL);
 }
 function navInit(){
   if(!window.history||!history.pushState)return;
   try{history.replaceState({mi:1,root:1,s:navSnap(NAV_ALL)},'');history.pushState({mi:1,s:navSnap(NAV_ALL)},'');}catch(e){}
-  navLast=navKey();navReady=true;
+  navLast=navKey();navCur=navSnap(NAV_ALL);navReady=true;
   window.addEventListener('popstate',function(e){
     var st=e.state||{};
     if(ui.sheet||news){if(news){news=null;S.seenV=APP_VERSION;save();}if(ui.sheet)closeSheet(true);else renderSheet();try{history.pushState({mi:1,s:navSnap(NAV_ALL)},'');}catch(x){}return;}
@@ -3485,9 +3501,13 @@ function navInit(){
       try{history.pushState({mi:1,s:navSnap(NAV_ALL)},'');}catch(x){}
       render();return;
     }
-    if(st.s){navRestoring=true;ui.sel=null;Object.keys(st.s).forEach(function(k){ui[k]=st.s[k];});ui.confirm='';render();elMain.scrollTop=0;navRestoring=false;navLast=navKey();}
+    if(st.s){navRestoring=true;ui.sel=null;Object.keys(st.s).forEach(function(k){ui[k]=st.s[k];});ui.confirm='';render();elMain.scrollTop=0;navRestoring=false;navLast=navKey();navCur=navSnap(NAV_ALL);}
   });
 }
+var wideMQ=window.matchMedia?window.matchMedia('(min-width:1024px)'):{matches:false};
+function dockOn(){return !!wideMQ.matches&&ui.tab==='fin'&&(ui.ftab==='mov'||ui.ftab==='cola')&&!news;}
+function dockSync(){document.body.classList.toggle('dock',dockOn());}
+if(wideMQ.addEventListener)wideMQ.addEventListener('change',function(){render();});
 function render(){
   FC={};HS={};RD=null;
   var keep=elMain.scrollTop;
@@ -3505,6 +3525,7 @@ function render(){
     return '<button data-act="tab" data-tab="'+k+'"'+(k===ui.tab?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'+TITLES[k]+'</button>';
   }).join('');
   window.__render=render;
+  dockSync();if(!ui.sheet&&!news)renderSheet();
   navSync();
   if(ui.focus){var f=document.querySelector(ui.focus);if(f){f.focus();try{var L=f.value.length;f.setSelectionRange(L,L);}catch(e){}}ui.focus='';}
 }
@@ -3536,7 +3557,8 @@ function renderSheet(){
       '<div class="sheet-actions"><span class="sp"></span><button type="button" class="btn primary" data-act="news-ok">Entendido</button></div></div>';
     return;
   }
-  if(!c){elSheet.innerHTML='';elSheet.hidden=true;return;}
+  dockSync();
+  if(!c){if(dockOn()){elSheet.hidden=false;elSheet.innerHTML='<div class="sheet ph" role="complementary" aria-label="Detalle"><p class="note">'+(ui.ftab==='cola'?'Elige un movimiento para clasificarlo aquí.':'Elige un movimiento para ver y editar su detalle aquí.')+'</p></div>';}else{elSheet.innerHTML='';elSheet.hidden=true;}return;}
   elSheet.hidden=false;
   var fields=c.fieldsFn(c.values);
   c.fields=fields;
@@ -3728,7 +3750,7 @@ function setChoreHist(c,mutate){
 function act(a,ds){
   var T=todayStr();
   switch(a){
-    case 'tab':ui.tab=ds.tab;ui.confirm='';ui.review=false;ui.prev='';break;
+    case 'tab':if(ui.sheet&&dockOn())closeSheet();ui.tab=ds.tab;ui.confirm='';ui.review=false;ui.prev='';break;
     case 'period-new':openPeriodSheet(null);return;
     case 'period-edit':openPeriodSheet(find(S.periods,ds.id));return;
     case 'period-review':closeSheet();ui.tab='hoy';ui.view='dia';ui.date=T;ui.prev=ds.id;ui.review=false;elMain.scrollTop=0;break;
@@ -3856,7 +3878,7 @@ function act(a,ds){
       S.lists.forEach(function(l){var i=find(l.items,ds.id);if(!i)return;if(a==='item-toggle')i.done=!i.done;else l.items=l.items.filter(function(x){return x!==i;});});save();break;
     case 'freq-add':var L=curList();if(L){addItem(L,ds.text);save();ui.focus='#new-item';}break;
     case 'clear-done':var L2=find(S.lists,ds.id);if(L2){L2.items=L2.items.filter(function(i){return !i.done;});save();}break;
-    case 'ftab':ui.tab='fin';ui.ftab=ds.t;ui.fday='';ui.fhl='';ui.fcat=null;ui.fall=false;ui.sel=null;break;
+    case 'ftab':if(ui.sheet&&dockOn())closeSheet();ui.tab='fin';ui.ftab=ds.t;ui.fday='';ui.fhl='';ui.fcat=null;ui.fall=false;ui.sel=null;break;
     case 'qsort':ui.qsort=ds.s;break;
     case 'card-cuadre':openCuadreSheet(find(S.fin.accounts,ds.id)||cards()[0]);return;
     case 'recur-new':openRecurSheet(null);return;

@@ -8,6 +8,8 @@ Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (m
 - Semana: resumen de lo hecho, con tareas por área.
 - Mes: chip «Tareas» con el número de tareas hechas por día y el total del mes.
 - Solo cuenta el día en que se hizo; no se marca el retraso.
+- Al volver atrás desde un día, se mantiene el mes que estabas viendo.
+- PC (pantalla de 1024 px o más): menú lateral izquierdo y panel de detalle a la derecha en Movimientos y Por clasificar.
 
 ## 2026.12.08 · «Volver» fijo y tecla Esc
 

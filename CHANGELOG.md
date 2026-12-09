@@ -2,6 +2,14 @@
 
 Cada versión publicada cambia `APP_VERSION` en `index.html` y `V` en `sw.js` (mismo valor), y añade sus novedades a `CHANGES` en `index.html`.
 
+## 2026.12.10 · Cierre de mes
+
+- Finanzas › Cierre: presupuesto proyectado frente a gastado (por categoría y total), meta de ahorro frente a ahorro real, nómina cobrada frente a prevista, avisos (fijos que cambian de importe, deuda de tarjeta, diferencia con tu pareja) y lo que queda por cerrar (sin clasificar, apuntados sin conciliar, tarjetas sin cuadrar).
+- Ahorro real de dos formas: por movimientos (ingresos menos gastos del mes) y por saldo (cuenta de ahorro antes de cada nómina, de nómina a nómina). Se toma solo de los saldos del banco; «Anotar saldo de ahorro» cubre los huecos. Si difieren, el cierre explica la diferencia.
+- Cuentas: «Cuenta como ahorro en el cierre de mes».
+- «Cerrar mes» guarda una foto congelada; se puede reabrir. El ahorro por saldo pendiente se completa solo al cobrar la siguiente nómina.
+- Hoy: aviso «Ya puedes cerrar…» los primeros 20 días del mes siguiente (con «Más tarde»).
+
 ## 2026.12.09 · Historial de lo hecho
 
 - Tareas › «Ver todo lo hecho»: tareas y quehaceres (como «Casa») en un registro por mes y semana, con buscador y filtros (todo, prioritarias, Casa, áreas).

@@ -35,9 +35,9 @@ Hoy (día/semana/mes), tareas, metas de ahorro con sobres, meal prep, quehaceres
 | 5f | Resumen semanal por balance de categoría; meal prep con desayunos | Hecho (2026.11.19.2) |
 | 5c | Efectivo como "caja chica" (el retiro de cajero es un traspaso, no un gasto) | Pendiente |
 | 6 | Previsión de flujo de caja a 30 días, «libre hasta la nómina» con nómina de fecha variable, mínimo de seguridad en € o %, avisos en Hoy | Hecho (2026.11.21) |
-| 6c | Mejoras posibles de la previsión: horizonte de 60/90 días, escenarios ("¿y si compro X?"), gastos anuales repartidos, meses con pagas extra | Idea |
+| 6c | Mejoras posibles de la previsión: horizonte de 60/90 días, escenarios ("¿y si compro X?"), gastos anuales repartidos, meses con pagas extra | Idea · de interés para KML (orden por decidir) |
 | 6b | Módulos activables y primeros pasos: seis interruptores en Más › Módulos (Hábitos, Tareas, Quehaceres, Listas, Meal prep, Finanzas); ocultar no borra datos; dependencias automáticas (ver abajo). Instalación nueva: primero se eligen los módulos y se recibe un tutorial corto solo de los elegidos; si más adelante se activa un módulo nuevo, se lanza el tutorial de ese módulo. Usuarios actuales: todo activo. Prueba de todas las combinaciones sin errores | Hecho (2026.12.09; probadas las 64 combinaciones) |
-| 6d | Cierre de mes en Hoy (idea, esperar al cierre real de noviembre): balance y ahorro frente a mes anterior y media de 3 meses, presupuesto pasado/sobrante, cosas por cerrar; solo si hay algo que contar: nómina vs prevista, fijos que cambian, tarjeta, cuadre de pareja | Idea |
+| 6d | Cierre de mes centrado en las finanzas (el resumen de la semana queda para quehaceres y hábitos): presupuesto proyectado frente a gastado, meta de ahorro frente a ahorro real (por movimientos y por saldo), ingresos, avisos y cosas por cerrar, con foto congelada del mes. Ver diseño abajo | Hecho (2026.12.10, sin subir) |
 | 7 | Tarjeta de crédito como cuenta: cuadre con el extracto, intereses, deuda y avisos | Hecho (2026.11.22; día de corte 2026.11.30.5) |
 | 7b | Exportar a Excel: resumen mensual con fórmulas y todas las hojas de finanzas | Hecho (2026.11.29). Pendiente posible: formatos y dashboard (estilos con ExcelJS, luego gráficos nativos) |
 | 7c | Importación más robusta: encabezados en inglés, avisos, deshacer, CSV, archivos con otro idioma o fechas, aviso de archivo de otra cuenta | Hecho (hasta 2026.12.02.5) |
@@ -47,9 +47,9 @@ Hoy (día/semana/mes), tareas, metas de ahorro con sobres, meal prep, quehaceres
 | 7g | Dividir un gasto en varias líneas al apuntarlo (sin esperar al banco) | Hecho (2026.12.05) |
 | 7h | «Volver» fijo en las pantallas de detalle y tecla Esc (mejora para PC) | Hecho (2026.12.08) |
 | 8a | Planificador, fase 1: periodo especial con avisos a elegir, anclas de la semana, «lo mejor de hoy» y repaso de la semana y del periodo (ver diseño abajo) | Hecho (2026.12.04) |
-| 8b | Planificador, fase 2: reparto de quehaceres, hábitos y «quiero hacer» por días y franjas, con la carga de cada día, y propuesta automática que se acepta o se ajusta | Idea (8a y 6b ya están hechas) |
+| 8b | Planificador, fase 2: reparto de quehaceres, hábitos y «quiero hacer» por días y franjas, con la carga de cada día, y propuesta automática que se acepta o se ajusta | Idea · prioridad después de 6d (diseño pendiente) |
 | 9 | Según necesidad: IndexedDB cuando el espacio lo pida, copias cifradas con contraseña | Pendiente |
-| 10 | Avisos en el móvil (Android, Capacitor): ver diseño abajo | Decidido, siguiente en la lista |
+| 10 | Avisos en el móvil (Android, Capacitor): ver diseño abajo | Decidido, después de 6d y 8b |
 | 11 | Diseño para PC (uso semanal en Finanzas): menú a la izquierda y dos paneles. Parejas decididas: Movimientos (lista + detalle), Por clasificar (grupos + movimientos), Conciliar (apuntados + candidatos), Presupuestos (categorías + historial), Cuentas e importar (cuentas + resultado), Metas (lista + detalle). Hoy, Tareas, Compras y Hábitos: una columna ancha. Orden: barra lateral + Movimientos y Por clasificar, después Conciliar y Presupuestos | Hecho (2026.12.09): barra lateral, panel de detalle en Movimientos y Por clasificar (con panel del grupo), y dos columnas en Presupuesto (historial), Metas (detalle), Cuentas (importación) y Conciliar. Pendiente posible: pulir con el uso real en el PC |
 | 12 | Historial de lo hecho + resumen en Semana y Mes. (1) Tareas › «Ver todas»: tareas hechas y quehaceres (como «Casa») en un solo registro, agrupado por mes y semana con totales, buscador por texto y filtro por área, estrella en prioritarias; las 10 recientes se quedan igual. (2) Semana: resumen «N tareas hechas (X prioritarias)» con desglose por área. (3) Mes: chip «Tareas» con conteo por día, total del mes y desglose por área. Solo cuenta el día en que se hizo; no se marca el retraso; sin metas ni rachas. Orden: 1, 2, 3 | Hecho (2026.12.09; incluye el arreglo de «volver» al mes que estabas viendo) |
 
@@ -65,6 +65,30 @@ Para el interruptor de módulos (6b). Ocultar solo afecta a lo que se ve; los da
 - **Metas:** dentro de Finanzas; se ocultan con ella.
 - **Resumen semanal y franja de Hoy:** mezclan módulos; cada bloque debe comprobar que su módulo está activo.
 - **Demo y copias:** el demo respeta los módulos elegidos; las copias incluyen siempre todos los datos.
+
+## Diseño del cierre de mes (6d)
+
+Decidido con KML el 2026.12.08. Es el cierre de las finanzas del mes; el resumen semanal sigue siendo para quehaceres, hábitos y tareas.
+
+**Contenido**
+1. **Presupuesto:** por categoría, proyectado (el límite) frente a gastado y diferencia; total del mes arriba; las categorías pasadas se destacan.
+2. **Ahorro, meta frente a real.** La meta del mes es lo que reparten las metas más el traspaso fijo a ahorro. El real se muestra de dos formas con nombres distintos:
+   - *Ahorro por movimientos:* ingresos menos gastos del mes natural (los traspasos entre cuentas propias no cuentan). Depende de que todo esté clasificado.
+   - *Ahorro por saldo:* saldo de las cuentas de ahorro justo antes de esta nómina menos el saldo justo antes de la nómina anterior. Periodo de nómina a nómina, no mes natural. Recoge intereses, traspasos, imprevistos y lo no importado.
+   - Si ambas difieren, el cierre indica la «diferencia sin explicar» para detectar lo que falta por importar o clasificar.
+   - Comparación con el mes anterior y con la media de 3 meses.
+3. **Ingresos:** nómina real frente a la prevista.
+4. **Avisos, solo si hay algo que contar:** fijos que cambiaron de importe, deuda o intereses de la tarjeta, cuadre pendiente con la pareja.
+5. **Por cerrar:** movimientos por clasificar, apuntados sin conciliar, tarjeta sin cuadrar. Impiden que las cifras sean fiables.
+6. **Cerrar mes:** guarda una foto con las cifras de ese mes para compararlas después aunque se reclasifique. Se puede reabrir.
+
+**Cuentas de ahorro:** en cada cuenta se elige si cuenta como ahorro (la cuenta de ahorros, marcada por defecto).
+
+**Captura del saldo:** automática al detectar la nómina (toma el saldo del día anterior a partir de los movimientos importados, que traen el saldo del banco); botón manual «Anotar saldo ahora» si la detección falla o falta importar.
+
+**Dónde sale:** aviso en Hoy los primeros días del mes siguiente («Cierra noviembre») y la pantalla completa dentro de Finanzas.
+
+**Orden decidido:** 6d, después 8b (reparto por días y franjas), después 10 (avisos en el móvil). 6c (previsión ampliada) queda como idea.
 
 ## Diseño del planificador (8a)
 

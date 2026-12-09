@@ -207,6 +207,7 @@ nav{grid-template-columns:repeat(6,1fr)}
 nav button{font-size:.66rem}
 /* PC: menú a la izquierda y panel de detalle (Movimientos y Por clasificar) */
 .wideonly{display:none}
+@media (min-width:600px){.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
 .wideonly{display:inline-block}
 body.pane2 #head>*,body.pane2 #main>*{max-width:none;margin-left:0!important;margin-right:0!important}
@@ -286,8 +287,9 @@ function num(x){return String(Math.round(x*10)/10).replace('.',',');}
 /* ---------- Datos ---------- */
 var DEMO=false;try{DEMO=localStorage.getItem('mi-dia-mode')==='demo';}catch(e){}
 var KEY=DEMO?'mi-dia-demo':'mi-dia-v1';
-var APP_VERSION='2026.12.09';
+var APP_VERSION='2026.12.10';
 var CHANGES=[
+  {v:'2026.12.10',items:['Nuevo «Cierre» en Finanzas: al acabar el mes ves el presupuesto proyectado frente a lo gastado, tu meta de ahorro frente al ahorro real, la nómina cobrada y lo que queda por cerrar.','El ahorro real se mide de dos formas: por movimientos (ingresos menos gastos) y por saldo (saldo de tu cuenta de ahorro antes de cada nómina, tomado solo del banco). Si las dos no coinciden, te lo explica.','En Cuentas eliges qué cuentas cuentan como ahorro. «Cerrar» guarda una foto del mes que no cambia aunque reclasifiques, y puedes reabrirla. En Hoy sale un aviso los primeros días del mes.']},
   {v:'2026.12.09',items:['Nuevo «Ver todo lo hecho» en Tareas: tareas y quehaceres (como «Casa») en un solo registro, agrupado por mes y semana, con buscador y filtro por área o prioridad. Cuenta el día en que se hizo cada cosa.','En Semana, un resumen de lo hecho con las tareas por área. En Mes, el chip «Tareas» muestra cuántas hiciste cada día y el total del mes.','Al volver atrás desde un día, la app te deja en el mes que estabas viendo.','En el ordenador (pantalla ancha): menú a la izquierda y, en Movimientos y Por clasificar, el detalle se abre en un panel a la derecha sin tapar la lista. En Por clasificar, «Ver en el panel» muestra los movimientos de un grupo. Presupuesto, Metas y Cuentas usan dos columnas (lista y detalle o importación) y Conciliar muestra los gastos apuntados en dos columnas.','Nuevo Más › Módulos: puedes ocultar Hábitos, Tareas, Quehaceres, Listas de compra, Meal prep o Finanzas. Ocultar no borra datos y todo sigue en las copias. Meal prep necesita las listas. Al activar un módulo nuevo ves unos primeros pasos cortos, y en una instalación nueva eliges los módulos al empezar.']},
   {v:'2026.12.08',items:['El botón «Volver» ahora se queda fijo arriba mientras te desplazas por las pantallas de detalle (metas, recetas, historial, resumen, conciliar…), así no hace falta subir ni usar el botón atrás del navegador. En Movimientos, al ver un día, una categoría o «todos los meses» aparece también «Volver».','En el ordenador, la tecla Esc cierra la hoja abierta o, si no hay ninguna, vuelve de la pantalla de detalle.']},
   {v:'2026.12.05',items:['Apuntar un gasto: nuevo botón «Dividir en varias líneas». Pones el importe, lo pulsas y repartes el gasto por categorías al momento, sin esperar al banco. Al unirse con el movimiento del extracto, este recibe las líneas (si el importe del banco difiere un poco, se reparten en proporción y cuadra). Cuentan en tus presupuestos desde el primer momento.']},
@@ -563,7 +565,7 @@ function normalize(o){
   if(!o.meal)o.meal=newMeal();
   ['stores','ings','recipes','batches','logs'].forEach(function(k){o.meal[k]=o.meal[k]||[];});o.meal.cfg=o.meal.cfg||{ref:7,target:5,mode:'min'};
   if(!o.fin)o.fin=newFin();
-  o.fin.accounts=o.fin.accounts||[];o.fin.txns=o.fin.txns||[];o.fin.rules=o.fin.rules||defaultRules();o.fin.cats=o.fin.cats||defaultCats();o.fin.contacts=o.fin.contacts||{};o.fin.budgets=o.fin.budgets||{};o.fin.shares=o.fin.shares||[];o.fin.goals=o.fin.goals||[];o.fin.pend=o.fin.pend||[];o.prefs=o.prefs||{reviewDay:1};if(!o.prefs.bkSince)o.prefs.bkSince=todayStr();o.fin.alloc=o.fin.alloc||[];(o.fin.cats||[]).forEach(function(c){if(c.name==='Finanzas'&&c.subs&&!c.subs.some(function(s){return s.n==='Intereses';}))c.subs.push({n:'Intereses',t:'variable'});});o.fin.recur=o.fin.recur||[];o.fin.recurNo=o.fin.recurNo||[];o.fin.alertOff=o.fin.alertOff||{};o.fin.safe=o.fin.safe||{eur:0,pct:0,src:'eur'};if(o.fin.goalStart==null)o.fin.goalStart='';if(o.fin.allocDone==null)o.fin.allocDone='';if(o.fin.shareFrom==null)o.fin.shareFrom='';
+  o.fin.accounts=o.fin.accounts||[];o.fin.txns=o.fin.txns||[];o.fin.rules=o.fin.rules||defaultRules();o.fin.cats=o.fin.cats||defaultCats();o.fin.contacts=o.fin.contacts||{};o.fin.budgets=o.fin.budgets||{};o.fin.shares=o.fin.shares||[];o.fin.goals=o.fin.goals||[];o.fin.pend=o.fin.pend||[];o.prefs=o.prefs||{reviewDay:1};if(!o.prefs.bkSince)o.prefs.bkSince=todayStr();o.fin.alloc=o.fin.alloc||[];(o.fin.cats||[]).forEach(function(c){if(c.name==='Finanzas'&&c.subs&&!c.subs.some(function(s){return s.n==='Intereses';}))c.subs.push({n:'Intereses',t:'variable'});});o.fin.recur=o.fin.recur||[];o.fin.snaps=o.fin.snaps||[];o.fin.closes=o.fin.closes||{};o.fin.recurNo=o.fin.recurNo||[];o.fin.alertOff=o.fin.alertOff||{};o.fin.safe=o.fin.safe||{eur:0,pct:0,src:'eur'};if(o.fin.goalStart==null)o.fin.goalStart='';if(o.fin.allocDone==null)o.fin.allocDone='';if(o.fin.shareFrom==null)o.fin.shareFrom='';
   if(!o.fin.cats.some(function(c){return c.kind==='pareja';}))o.fin.cats.push({name:'Pareja',kind:'pareja',subs:[{n:'Aportación',t:'variable'}]});
   o.fin.cats.forEach(function(c){if(c.kind==='ahorro'&&c.name==='Ahorro e inversión'&&!c.subs.some(function(x){return x.n==='Traspaso';}))c.subs.push({n:'Traspaso',t:'variable'});});
   if(!o.fin.paired){o.fin.paired=true;o.__pair=true;}
@@ -1225,7 +1227,7 @@ function txRow(t){
 function viewFin(){
   var F=S.fin,unc=F.txns.filter(isUnc).length;
   if(!ui.fmonth)ui.fmonth=defaultMonth();
-  var tabs=[['resumen','Resumen'],['mov','Movimientos'],['cola','Por clasificar'+(unc?' ('+unc+')':'')],['pres','Presupuesto'],['prev','Previsión'],['fijos','Fijos'],['metas','Metas'],['cuentas','Cuentas'],['cats','Categorías']];
+  var tabs=[['resumen','Resumen'],['mov','Movimientos'],['cola','Por clasificar'+(unc?' ('+unc+')':'')],['pres','Presupuesto'],['cierre','Cierre'],['prev','Previsión'],['fijos','Fijos'],['metas','Metas'],['cuentas','Cuentas'],['cats','Categorías']];
   var out='<div class="chips" style="flex-wrap:wrap;overflow:visible" role="group" aria-label="Finanzas">'+tabs.map(function(t){return '<button class="chip" data-act="ftab" data-t="'+t[0]+'" aria-pressed="'+(ui.ftab===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>';
   var wide=!!wideMQ.matches;
   if(ui.ftab==='hist'&&ui.hist){if(!wide)return viewFinHist();return out+'<div class="two"><div class="l">'+finTab(ui.hist.back||'resumen',unc)+'</div><div class="r">'+viewFinHist()+'</div></div>';}
@@ -1243,6 +1245,7 @@ function finTab(t,unc){
   if(t==='mov')return viewFinMov();
   if(t==='cola')return viewFinCola();
   if(t==='pres')return viewFinPres();
+  if(t==='cierre')return viewCierre();
   if(t==='prev')return viewFinPrev();
   if(t==='fijos')return viewFinFijos();
   if(t==='cuentas')return viewFinCuentas();
@@ -1313,6 +1316,169 @@ function proposal(){
   var cap=und.length?100:Math.round(Math.min(100,used));
   keys.sort(function(a,b){return res[b]-res[a];});var i=0;while(tot<cap&&keys.length){res[keys[i%keys.length]]++;tot++;i++;}
   return {pct:res,avg:avg,short:short};
+}
+/* ===== Cierre de mes (6d) ===== */
+function isSavAcc(a){return a.sav!=null?!!a.sav:a.type==='ahorro';}
+function payTxs(){var r=payday();if(!r)return [];return S.fin.txns.filter(function(t){return t.a>0&&recMatchTx(r,t);}).sort(function(a,b){return a.dv<b.dv?-1:a.dv>b.dv?1:0;});}
+function balBefore(id,date){
+  var best=null;
+  S.fin.txns.forEach(function(t){
+    if(t.acc!==id||t.b==null||t.df>=date)return;
+    if(!best||t.df>best.df||(t.df===best.df&&((t.src||'')>(best.src||'')||((t.src||'')===(best.src||'')&&t.i<best.i))))best=t;
+  });
+  return best?best.b:null;
+}
+function savSnap(date){
+  var accs=S.fin.accounts.filter(isSavAcc),man=(S.fin.snaps||[]).filter(function(x){return x.d===date;})[0],tot=0,miss=0,per={};
+  accs.forEach(function(a){var v=man&&man.accs&&man.accs[a.id]!=null?man.accs[a.id]:balBefore(a.id,date);if(v==null)miss++;else tot+=v;per[a.id]=v;});
+  return {d:date,total:r2(tot),per:per,miss:miss,n:accs.length,manual:!!man};
+}
+function salObj(ym){
+  var N=payTxs(),st=N.filter(function(t){return t.dv.slice(0,7)===ym;})[0];
+  if(!st)return {none:true};
+  var en=N.filter(function(t){return t.dv>=addDays(st.dv,20);})[0],a=savSnap(st.dv),o={s:st.dv,e:'',from:a.total,to:null,delta:null,pending:false,expect:'',noacc:!a.n,partial:false,miss:a.miss};
+  if(!en){var pr=payday();o.pending=true;o.expect=pr?recNext(pr):'';return o;}
+  var b=savSnap(en.dv);o.e=en.dv;o.to=b.total;o.miss=a.miss+b.miss;
+  if(a.n&&!o.miss)o.delta=r2(b.total-a.total);else if(a.n)o.partial=true;
+  return o;
+}
+function monthFlows(ym){
+  var ing=0,gas=0,aho=0,sin=0,sinN=0;
+  allTxns().forEach(function(t){
+    if(t.dv.slice(0,7)!==ym)return;
+    lineItems(t).forEach(function(l){
+      if(!l.kind){sin+=Math.abs(l.a);sinN++;return;}
+      if(l.kind==='ingreso')ing+=l.a;
+      else if(l.kind==='ahorro'){if(accType(t.acc)==='corriente')aho+=-l.a;}
+      else if(l.kind==='pareja'){}
+      else gas+=-l.my;
+    });
+  });
+  return {ing:r2(ing),gas:r2(gas),aho:r2(aho),sin:r2(sin),sinN:sinN};
+}
+function monthClose(ym){
+  var F=S.fin,fl=monthFlows(ym),sp=spendByCat(ym),rows=[],bt=0,bs=0,extra=0;
+  F.cats.forEach(function(c){
+    if(c.kind!=='gasto')return;
+    var b=F.budgets[c.name]||0,v=Math.max(0,r2(sp[c.name]||0));
+    if(b>0){rows.push({n:c.name,b:b,s:v});bt+=b;bs+=v;}else if(v>0)extra+=v;
+  });
+  rows.sort(function(a,b){return (b.s/b.b)-(a.s/a.b)||b.s-a.s;});
+  var pf=monthFlows(ymAdd(ym,-1)),a3=[],k;
+  for(k=1;k<=3;k++){var f3=monthFlows(ymAdd(ym,-k));if(f3.ing>0||f3.gas>0)a3.push(r2(f3.ing-f3.gas));}
+  var meta=0;F.recur.forEach(function(r){if(r.stop)return;if(r.tr&&!r.card)meta+=recMonthly(r);});
+  var pr=payday(),real=0;
+  if(pr)F.txns.forEach(function(t){if(t.a>0&&t.dv.slice(0,7)===ym&&recMatchTx(pr,t))real+=t.a;});
+  var warn=[];
+  F.recur.forEach(function(r){if(r.stop)return;var pc=recPrice(r);if(pc&&pc.t.dv.slice(0,7)===ym)warn.push({k:'price',n:r.name,old:pc.old,nw:pc.nw});});
+  var cardOld=0;
+  F.accounts.forEach(function(a){
+    if(a.type!=='tarjeta')return;
+    var cd=cardDebt(a);
+    if(cd&&cd.debt>0)warn.push({k:'card',n:a.name,debt:cd.debt});
+    if(!a.anchor||diff(todayStr(),a.anchor.date)>35)cardOld++;
+  });
+  if((F.shares||[]).length||fl.ing>=0){
+    var from=F.shareFrom||'',her=0,rec=0;
+    F.txns.forEach(function(t){var m=t.dv.slice(0,7);if(from&&m<from)return;lineItems(t).forEach(function(l){if(l.kind==='pareja')rec+=l.a;else if(l.kind==='gasto')her+=l.her;});});
+    var dd=r2(her-rec);if((her>0||rec>0)&&Math.abs(dd)>=0.5)warn.push({k:'pareja',d:dd});
+  }
+  return {ym:ym,ing:fl.ing,gas:fl.gas,mov:r2(fl.ing-fl.gas),aho:fl.aho,meta:r2(meta),
+    bt:r2(bt),bs:r2(bs),extra:r2(extra),rows:rows,
+    prev:{ing:pf.ing,gas:pf.gas,mov:r2(pf.ing-pf.gas),has:pf.ing>0||pf.gas>0},
+    avg3:{n:a3.length,mov:a3.length?r2(a3.reduce(function(x,y){return x+y;},0)/a3.length):0},
+    pay:{real:r2(real),exp:pr?Math.abs(pr.a):0},sal:salObj(ym),warn:warn,
+    todo:{sinN:fl.sinN,sin:fl.sin,pend:(F.pend||[]).length,card:cardOld}};
+}
+function refreshCloses(){
+  var F=S.fin,ch=false;
+  Object.keys(F.closes||{}).forEach(function(m){var c=F.closes[m];if(c.d.sal&&c.d.sal.pending){var ns=salObj(m);if(!ns.pending){c.d.sal=ns;ch=true;}}});
+  if(ch)save();
+}
+function closeDue(){
+  var F=S.fin;if(!F||!F.txns.length)return '';
+  var m=ymAdd(todayStr().slice(0,7),-1);
+  if(!monthComplete(m)||(F.closes||{})[m]||F.closeSkip===m||+todayStr().slice(8,10)>20)return '';
+  return m;
+}
+function closeBanner(){
+  var m=closeDue();if(!m)return '';
+  return '<div class="banner"><span>Ya puedes cerrar '+monthName(m).split(' de ')[0]+': presupuesto, ahorro y cosas por cerrar.</span><button class="btn small" data-act="close-open" data-m="'+m+'">Ver cierre</button><button class="btn small" data-act="close-skip" data-m="'+m+'" aria-label="Más tarde">Más tarde</button></div>';
+}
+function cmpTxt(cur,prev,label){var d=r2(cur-prev);return label+': '+money(prev)+(Math.abs(d)>=0.5?' (este mes, '+money(Math.abs(d))+(d>0?' más':' menos')+')':' (igual)');}
+function viewCierre(){
+  var F=S.fin,ym=ui.fmonth,cl=(F.closes||{})[ym],d=cl?cl.d:monthClose(ym),out=monthBar();
+  if(!F.txns.length)return out+'<p class="empty">Aún no hay movimientos. Importa el archivo de tu banco en Cuentas.</p>';
+  var nm=cap(monthName(ym).split(' de ')[0]);
+  if(cl)out+='<div class="banner"><span>Mes cerrado el '+fmtShort(cl.at)+'. Las cifras están congeladas.</span><button class="btn small" data-act="close-reopen">Reabrir</button></div>';
+  else out+='<p class="note" style="margin:8px 0 0">Mes abierto: las cifras se actualizan solas hasta que lo cierres.</p>';
+  if(!cl){
+    var td=[];
+    if(d.todo.sinN)td.push('<li class="row"><span class="rowmain"><span class="t">'+plu(d.todo.sinN,'movimiento sin clasificar','movimientos sin clasificar')+' ('+money(d.todo.sin)+')</span></span><button class="btn small" data-act="ftab" data-t="cola">Clasificar</button></li>');
+    if(d.todo.pend)td.push('<li class="row"><span class="rowmain"><span class="t">'+plu(d.todo.pend,'gasto apuntado sin conciliar','gastos apuntados sin conciliar')+'</span></span><button class="btn small" data-act="ftab" data-t="conc">Conciliar</button></li>');
+    if(d.todo.card)td.push('<li class="row"><span class="rowmain"><span class="t">'+plu(d.todo.card,'tarjeta sin cuadrar','tarjetas sin cuadrar')+' con el extracto</span></span><button class="btn small" data-act="ftab" data-t="cuentas">Cuentas</button></li>');
+    if(td.length)out+='<section class="sect"><h2>Por cerrar</h2><p class="note" style="margin:0 0 4px">Con esto pendiente las cifras pueden cambiar.</p><ul class="rows">'+td.join('')+'</ul></section>';
+  }
+  out+='<div class="tiles t3"><div class="tile"><span>Ingresos</span><b>'+money(d.ing)+'</b></div><div class="tile"><span>Gastos</span><b>'+money(d.gas)+'</b></div><div class="tile"><span>Ingresos − gastos</span><b class="'+(d.mov<0?'over-t':'')+'">'+money(d.mov)+'</b></div></div>';
+  if(d.pay.real>0&&d.pay.exp>0){var pd=r2(d.pay.real-d.pay.exp);out+='<p class="note">Nómina cobrada: '+money(d.pay.real)+' (prevista '+money(d.pay.exp)+(Math.abs(pd)>=0.5?', '+(pd>0?'+':'−')+money(Math.abs(pd)):', como se esperaba')+').</p>';}
+  /* Presupuesto */
+  out+='<section class="sect"><h2>Presupuesto</h2>';
+  if(!d.rows.length)out+='<p class="empty">No hay presupuestos fijados. Puedes crearlos en la pestaña Presupuesto.</p>';
+  else{
+    var dif=r2(d.bt-d.bs);
+    out+='<div class="tiles t3"><div class="tile"><span>Proyectado</span><b>'+money(d.bt)+'</b></div><div class="tile"><span>Gastado</span><b>'+money(d.bs)+'</b></div><div class="tile"><span>'+(dif<0?'Te pasas':'Sobra')+'</span><b class="'+(dif<0?'over-t':'')+'">'+money(Math.abs(dif))+'</b></div></div>';
+    out+='<ul class="rows">'+d.rows.map(function(r){
+      var pct=Math.min(100,Math.round(r.s/r.b*100)),cl2=r.s>r.b?'over':r.s>=r.b*0.8?'warn':'';
+      return '<li class="crow"><div class="crowbtn"><span class="cn">'+esc(r.n)+'</span><span class="amt">'+money(r.s)+' / '+money(r.b)+'</span><span class="bar '+cl2+'"><i style="width:'+Math.max(pct,2)+'%"></i></span><span class="sub" style="grid-column:1/-1;font-size:.85rem;color:var(--muted)">'+(r.s>r.b?'<b class="over-t">Te pasas '+money(r.s-r.b)+'</b>':'Sobran '+money(r.b-r.s))+'</span></div></li>';
+    }).join('')+'</ul>';
+    if(d.extra>0)out+='<p class="note">Además, '+money(d.extra)+' en categorías sin presupuesto.</p>';
+  }
+  out+='</section>';
+  /* Ahorro */
+  var sal=d.sal,salTxt='';
+  out+='<section class="sect"><h2>Ahorro</h2>';
+  var tl='<div class="tile"><span>Meta del mes</span><b>'+(d.meta>0?money(d.meta):'—')+'</b></div><div class="tile"><span>Por movimientos</span><b class="'+(d.mov<0?'over-t':'')+'">'+money(d.mov)+'</b></div><div class="tile"><span>Por saldo</span><b>'+(sal.delta!=null?money(sal.delta):'—')+'</b></div>';
+  out+='<div class="tiles t3">'+tl+'</div>';
+  if(d.meta>0){var gd=r2(d.mov-d.meta);out+='<p class="note">Por movimientos '+(gd>=0?'superas tu meta por '+money(gd):'te faltan '+money(-gd)+' para tu meta')+' (tu traspaso fijo a ahorro). '+(d.aho>0?'Pasaste '+money(d.aho)+' a ahorro este mes.':'No pasaste nada a ahorro este mes.')+'</p>';}
+  else out+='<p class="note">No hay meta: añade un traspaso fijo a ahorro en Fijos para compararlo.</p>';
+  if(d.prev.has)out+='<p class="note" style="margin-top:0">'+cmpTxt(d.mov,d.prev.mov,'Mes anterior')+(d.avg3.n?' · '+cmpTxt(d.mov,d.avg3.mov,'Media de '+d.avg3.n+(d.avg3.n===1?' mes':' meses')):'')+'.</p>';
+  if(sal.none)salTxt='Por saldo: no hay una nómina detectada en '+nm.toLowerCase()+'. Para medirlo, la nómina debe estar en Fijos.';
+  else if(sal.noacc)salTxt='Por saldo: marca en Cuentas cuál es tu cuenta de ahorro («Cuenta como ahorro»).';
+  else if(sal.pending)salTxt='Por saldo: antes de la nómina del '+fmtShort(sal.s)+' tenías '+money(sal.from)+'. Se completará al cobrar la próxima nómina'+(sal.expect?' (prevista el '+fmtShort(sal.expect)+')':'')+'.';
+  else if(sal.partial)salTxt='Por saldo: faltan saldos de tu cuenta de ahorro ('+sal.miss+') para esas fechas. Anótalos con «Anotar saldo».';
+  else{salTxt='Por saldo: de '+money(sal.from)+' (antes de la nómina del '+fmtShort(sal.s)+') a '+money(sal.to)+' (antes de la del '+fmtShort(sal.e)+').';
+    var dx=r2(sal.delta-d.mov);salTxt+=' Diferencia con «por movimientos»: '+(dx>0?'+':dx<0?'−':'')+money(Math.abs(dx))+', por intereses, periodos distintos (nómina a nómina frente a mes natural) o movimientos sin importar.';}
+  out+='<p class="note" style="margin-top:0">'+salTxt+'</p>';
+  out+='<button class="btn block" data-act="snap-add">Anotar saldo de ahorro</button>';
+  var sn=(F.snaps||[]).slice().sort(function(a,b){return a.d<b.d?1:-1;}).slice(0,4);
+  if(sn.length)out+='<ul class="rows" style="margin-top:8px">'+sn.map(function(x){var t=0;Object.keys(x.accs||{}).forEach(function(k){t+=x.accs[k]||0;});return '<li class="row"><button class="rowmain" data-act="snap-edit" data-id="'+x.id+'"><span class="t">Saldo anotado para el '+fmtShort(x.d)+'</span><span class="sub">'+money(r2(t))+'</span></button></li>';}).join('')+'</ul>';
+  out+='</section>';
+  /* Avisos */
+  if(d.warn.length){
+    out+='<section class="sect"><h2>A tener en cuenta</h2><ul class="rows">'+d.warn.map(function(w){
+      if(w.k==='price')return '<li class="row"><span class="rowmain"><span class="t">'+esc(w.n)+' cambió de importe</span><span class="sub">'+money(Math.abs(w.old))+' → '+money(Math.abs(w.nw))+'</span></span></li>';
+      if(w.k==='card')return '<li class="row"><span class="rowmain"><span class="t">Deuda en '+esc(w.n)+'</span><span class="sub">'+money(w.debt)+' según tus movimientos</span></span></li>';
+      return '<li class="row"><span class="rowmain"><span class="t">Gastos compartidos</span><span class="sub">'+(w.d>0?'Diferencia de '+money(w.d)+' a tu favor':'Ha aportado '+money(-w.d)+' de más')+'</span></span></li>';
+    }).join('')+'</ul></section>';
+  }
+  out+=cl?'':'<button class="btn primary block" data-act="close-do" style="margin-top:12px">Cerrar '+nm.toLowerCase()+'</button>';
+  if(!cl)out+='<p class="note">Al cerrar se guarda una foto de estas cifras para compararlas más adelante, aunque luego reclasifiques movimientos. Puedes reabrir el mes cuando quieras.</p>';
+  return out;
+}
+function openSnapSheet(x){
+  var accs=S.fin.accounts.filter(isSavAcc),isNew=!x,T=todayStr(),vals={d:x?x.d:(payTxs().slice(-1)[0]||{dv:T}).dv};
+  accs.forEach(function(a){var cur=x&&x.accs[a.id]!=null?x.accs[a.id]:(isNew?(accBalance(a)||{}).b:null);vals['a'+a.id]=cur!=null?String(cur).replace('.',','):'';});
+  if(!accs.length){ui.msg='Marca primero una cuenta como ahorro en Cuentas.';render();return;}
+  openSheet({title:isNew?'Anotar saldo de ahorro':'Editar saldo anotado',values:vals,
+    note:'Es el saldo de tu cuenta de ahorro justo antes de cobrar la nómina de esa fecha. Normalmente la app lo toma sola del banco; anótalo si falta.',
+    fieldsFn:function(v){var f=[{id:'d',label:'Fecha de la nómina',type:'date',value:v.d,required:true}];accs.forEach(function(a){f.push({id:'a'+a.id,label:'Saldo de '+a.name+' (€)',value:v['a'+a.id],inputmode:'decimal'});});return f;},
+    onSave:function(v){
+      var o=x||{id:uid()},m={};
+      accs.forEach(function(a){var n=num2(v['a'+a.id]);if(n!=null&&!isNaN(n))m[a.id]=n;});
+      if(!Object.keys(m).length)return 'Escribe al menos un saldo.';
+      o.d=v.d;o.accs=m;S.fin.snaps=S.fin.snaps||[];if(isNew)S.fin.snaps.push(o);
+    },
+    onDelete:isNew?null:function(){S.fin.snaps=S.fin.snaps.filter(function(y){return y!==x;});}});
 }
 function runMonthly(){
   var F=S.fin,gs=goalsActive();if(!gs.length||!F.goalStart)return [];
@@ -2643,10 +2809,12 @@ function openContactSheet(ph){
 }
 function openAccSheet(a){
   var isNew=!a;
-  openSheet({title:isNew?'Nueva cuenta':'Editar cuenta',values:{name:a?a.name:'',type:a?a.type:'corriente',limit:a&&a.limit?String(a.limit).replace('.',','):'',tin:a&&a.tin?String(a.tin).replace('.',','):'',pay:a&&a.pay?String(a.pay).replace('.',','):''},
+  openSheet({title:isNew?'Nueva cuenta':'Editar cuenta',values:{name:a?a.name:'',type:a?a.type:'corriente',sav:a?(isSavAcc(a)?'si':'no'):'no',_t:a?a.type:'corriente',limit:a&&a.limit?String(a.limit).replace('.',','):'',tin:a&&a.tin?String(a.tin).replace('.',','):'',pay:a&&a.pay?String(a.pay).replace('.',','):''},
     note:isNew?'':'Eliminar la cuenta borra también sus movimientos.',
     fieldsFn:function(v){
       var f=[{id:'name',label:'Nombre',value:v.name,required:true},{id:'type',label:'Tipo',type:'select',value:v.type,re:true,options:[{v:'corriente',t:'Corriente'},{v:'ahorro',t:'Ahorro'},{v:'tarjeta',t:'Tarjeta de crédito'}]}];
+      if(!a&&v.type!==v._t){v._t=v.type;v.sav=v.type==='ahorro'?'si':'no';}
+      if(v.type!=='tarjeta')f.push({id:'sav',label:'Cuenta como ahorro en el cierre de mes',type:'select',value:v.sav,options:[{v:'si',t:'Sí'},{v:'no',t:'No'}]});
       if(v.type==='tarjeta'){
         f.push({id:'limit',label:'Límite de crédito (€)',value:v.limit,inputmode:'decimal'});
         f.push({id:'tin',label:'TIN anual (%, opcional)',value:v.tin,inputmode:'decimal',placeholder:'Ej.: 19,8'});
@@ -2655,7 +2823,7 @@ function openAccSheet(a){
       }
       return f;},
     onSave:function(v){
-      var o=a||{id:uid()};o.name=v.name.trim();o.type=v.type;
+      var o=a||{id:uid()};o.name=v.name.trim();o.type=v.type;if(v.type==='tarjeta')delete o.sav;else o.sav=v.sav==='si';
       if(v.type==='tarjeta'){o.limit=Math.max(0,num2(v.limit)||0);o.tin=Math.max(0,num2(v.tin)||0);o.pay=Math.max(0,num2(v.pay)||0);}
       else{delete o.limit;delete o.tin;delete o.pay;delete o.anchor;}
       if(isNew){S.fin.accounts.push(o);ui.impAcc=o.id;}pairTransfers();},
@@ -2969,7 +3137,7 @@ function hoyContent(){
   if(dowT===((S.prefs&&S.prefs.reviewDay!=null)?+S.prefs.reviewDay:1)&&S.reviewSeen!==T&&!pOff(T,'review'))out+='<div class="banner"><span>Tu resumen de la semana está listo.</span><button class="btn small" data-act="review-open">Ver</button></div>';
   if(modOn('fin')&&S.fin&&S.fin.accounts.length)out+='<button class="btn block" data-act="quick-exp" style="margin:8px 0">+ Apuntar un gasto</button>';
   if(pOn)out+=anchorsSection(T)+bestSection(T);
-  if(modOn('fin')&&!pOff(T,'money'))out+=moneyCard();
+  if(modOn('fin')&&!pOff(T,'money'))out+=closeBanner()+moneyCard();
   if(modOn('tasks')&&S.tasks.some(function(t){return t.star&&(!t.done||(t.doneAt&&t.doneAt>=monday0(T)));}))out+=prioSection();
   if(modOn('meal')&&!pOff(T,'meal'))out+=mealSection(T);
   if(modOn('habits')){
@@ -3604,7 +3772,7 @@ function navInit(){
 }
 var wideMQ=window.matchMedia?window.matchMedia('(min-width:1024px)'):{matches:false};
 function dockOn(){return !!wideMQ.matches&&ui.tab==='fin'&&(ui.ftab==='mov'||ui.ftab==='cola')&&!news;}
-function twoOn(){return !!wideMQ.matches&&ui.tab==='fin'&&['pres','metas','cuentas','hist','goal','conc'].indexOf(ui.ftab)>=0;}
+function twoOn(){return !!wideMQ.matches&&ui.tab==='fin'&&['pres','metas','cuentas','hist','goal','conc','cierre'].indexOf(ui.ftab)>=0;}
 function dockSync(){document.body.classList.toggle('dock',dockOn());document.body.classList.toggle('pane2',twoOn());}
 if(wideMQ.addEventListener)wideMQ.addEventListener('change',function(){render();});
 function render(){
@@ -3870,6 +4038,12 @@ function act(a,ds){
     case 'mod-toggle':{var mk=ds.id,wasOn=modOn(mk),tn=modSet(mk,!wasOn);if(tn.length){ui.msg=ui.msg||'';render();openTutorial(tn);return;}break;}
     case 'mod-pick':{var pv=ui.sheet.values;pv[ds.id]=!pv[ds.id];renderSheet();return;}
     case 'q-focus':ui.qg=ds.key;break;
+    case 'close-open':ui.tab='fin';ui.ftab='cierre';ui.fmonth=ds.m;ui.fday='';break;
+    case 'close-skip':S.fin.closeSkip=ds.m;break;
+    case 'close-do':S.fin.closes=S.fin.closes||{};S.fin.closes[ui.fmonth]={at:todayStr(),d:monthClose(ui.fmonth)};ui.msg='Mes cerrado: '+monthName(ui.fmonth)+'.';break;
+    case 'close-reopen':if(ui.confirm!=='reopen'){ui.confirm='reopen';ui.msg='Pulsa «Reabrir» otra vez para recalcular el mes con los datos actuales.';break;}delete S.fin.closes[ui.fmonth];ui.confirm='';ui.msg='';break;
+    case 'snap-add':openSnapSheet(null);return;
+    case 'snap-edit':openSnapSheet(find(S.fin.snaps,ds.id));return;
     case 'dh-open':ui.dhist={f:'',n:3};ui.dq='';elMain.scrollTop=0;break;
     case 'dh-f':ui.dhist.f=ds.id||'';break;
     case 'dh-more':ui.dhist.n=(ui.dhist.n||3)+3;break;
@@ -4210,6 +4384,7 @@ document.addEventListener('keydown',function(e){
 });
 
 ui.draftOffer=draftLoad();
+refreshCloses();
 var monthly=runMonthly();if(monthly.length){var mt=monthly.filter(function(x){return x.tot>0;});if(mt.length)ui.msg='Reparto automático de '+monthName(mt[mt.length-1].m)+' hecho: revísalo en Finanzas › Metas.';}
 render();
 navInit();
